@@ -1,0 +1,29 @@
+INSTITUTO VIDA E LUZ — PAINEL ADMINISTRATIVO V2
+
+Conteúdo:
+- index.html
+- admin.css
+- admin.js
+- supabase.js
+- migration_perfil_administrador.sql
+
+INSTALAÇÃO
+1. Faça backup da pasta adm atual.
+2. No Supabase, abra SQL Editor e execute o arquivo migration_perfil_administrador.sql.
+3. Publique/substitua os quatro arquivos do painel na pasta adm do site (não substitua a pasta assets do site principal).
+4. Acesse https://painel.institutovidaeluz.com.br e entre com a conta administradora.
+
+MINHA CONTA
+- Nome e sobrenome são armazenados juntos no campo profiles.nome já existente.
+- Telefone é armazenado em profiles.telefone.
+- Foto é armazenada no bucket privado profiles-fotos, separada das fotos dos pacientes.
+- O e-mail é lido da conta de autenticação e não possui campo de edição.
+- A senha é alterada pelo Supabase Auth e não é armazenada na tabela profiles.
+
+OBSERVAÇÃO
+A migração SQL precisa ser executada antes de testar a nova versão, pois o painel passa a consultar telefone e foto_path no perfil.
+
+
+AJUSTES VISUAIS DESTA VERSAO
+- O nome/avatar no topo voltou ao estilo compacto da versao 1; clique nele para abrir Minha conta, Alterar senha e Sair.
+- O logotipo agora e carregado pelo endereco publico do site principal (institutovidaeluz.com.br), pois o subdominio do painel tem raiz propria na pasta adm.

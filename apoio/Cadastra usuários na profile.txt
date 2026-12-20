@@ -1,0 +1,16 @@
+INSERT INTO public.profiles (user_id, nome, role, ativo)
+SELECT
+    id,
+    COALESCE(raw_user_meta_data->>'nome', email),
+    'administrador',
+    TRUE
+FROM auth.users
+WHERE email IN (
+    'email1@exemplo.com',
+    'email2@exemplo.com',
+    'email3@exemplo.com'
+)
+ON CONFLICT (user_id)
+DO UPDATE SET
+    role = 'administrador',
+    ativo = TRUE;

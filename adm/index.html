@@ -14,7 +14,7 @@
 <body>
   <main id="loginView" class="login-view">
     <section class="login-card" aria-labelledby="loginTitle">
-      <img class="brand-logo" src="../assets/icone-logotipo.png" alt="Instituto Vida e Luz">
+      <img class="brand-logo" src="https://institutovidaeluz.com.br/assets/icone-logotipo.png" alt="Instituto Vida e Luz">
       <p class="eyebrow">INSTITUTO VIDA E LUZ</p>
       <h1 id="loginTitle">Painel administrativo</h1>
       <p class="intro">Acesse sua conta para continuar.</p>
@@ -36,7 +36,7 @@
   <div id="appView" class="app-shell" hidden>
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-brand">
-        <img src="../assets/icone-logotipo.png" alt="" class="sidebar-logo">
+        <img src="https://institutovidaeluz.com.br/assets/icone-logotipo.png" alt="" class="sidebar-logo">
         <div class="brand-copy"><strong>Vida e Luz</strong><span>Painel administrativo</span></div>
         <button id="collapseButton" class="icon-button collapse-button" type="button" aria-label="Recolher menu" title="Recolher menu">‹</button>
       </div>
@@ -72,8 +72,17 @@
         <button id="mobileMenuButton" class="icon-button mobile-menu-button" type="button" aria-label="Abrir menu">☰</button>
         <div class="breadcrumb"><span>Instituto Vida e Luz</span><i>/</i><strong id="breadcrumbTitle">Visão geral</strong></div>
         <div class="user-area">
-          <div class="user-avatar">A</div>
-          <div class="user-copy"><strong id="userName">Administrador</strong><span>Administrador</span></div>
+          <button id="userMenuButton" class="user-menu-button" type="button" aria-haspopup="true" aria-expanded="false">
+            <img id="userAvatar" class="user-avatar-image" alt="Foto do usuário" hidden>
+            <span id="userAvatarFallback" class="user-avatar">A</span>
+            <span class="user-copy"><strong id="userName">Administrador</strong><span>Administrador</span></span>
+            <span class="user-menu-chevron">▾</span>
+          </button>
+          <div id="userDropdown" class="user-dropdown" hidden>
+            <button id="myAccountButton" type="button">Minha conta</button>
+            <button id="changePasswordButton" type="button">Alterar senha</button>
+            <button id="dropdownLogoutButton" type="button">Sair</button>
+          </div>
         </div>
       </header>
 
@@ -101,6 +110,57 @@
         </section>
       </main>
       <footer class="app-footer">Instituto Vida e Luz <span>•</span> Painel administrativo</footer>
+    </section>
+
+    <div id="accountModal" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+        <button class="modal-close" data-close-modal="accountModal" type="button" aria-label="Fechar">×</button>
+        <p class="eyebrow align-left">CONFIGURAÇÕES DO USUÁRIO</p>
+        <h2 id="accountTitle">Minha conta</h2>
+        <p class="modal-intro">Atualize suas informações pessoais.</p>
+        <form id="accountForm">
+          <div class="profile-photo-row">
+            <img id="accountPhotoPreview" class="profile-photo-preview" alt="Prévia da foto de perfil" hidden>
+            <div id="accountPhotoFallback" class="profile-photo-fallback">A</div>
+            <div class="photo-actions">
+              <label class="file-label" for="profilePhoto">Escolher foto</label>
+              <input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+              <small>JPG, PNG ou WEBP. Até 5 MB.</small>
+            </div>
+          </div>
+          <div class="modal-form-grid">
+            <label for="accountFirstName">Nome<input id="accountFirstName" required maxlength="80" autocomplete="given-name"></label>
+            <label for="accountLastName">Sobrenome<input id="accountLastName" required maxlength="100" autocomplete="family-name"></label>
+            <label for="accountPhone">Telefone<input id="accountPhone" type="tel" maxlength="30" autocomplete="tel" placeholder="(00) 00000-0000"></label>
+            <label for="accountEmail">E-mail<input id="accountEmail" type="email" readonly disabled></label>
+          </div>
+          <p id="accountMessage" class="form-message" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button class="secondary-button" data-close-modal="accountModal" type="button">Cancelar</button>
+            <button id="saveAccountButton" class="primary-button" type="submit">Salvar alterações</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="passwordModal" class="modal-backdrop" hidden>
+      <section class="modal-card password-modal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
+        <button class="modal-close" data-close-modal="passwordModal" type="button" aria-label="Fechar">×</button>
+        <p class="eyebrow align-left">SEGURANÇA</p>
+        <h2 id="passwordTitle">Alterar senha</h2>
+        <p class="modal-intro">Escolha uma nova senha para sua conta.</p>
+        <form id="passwordForm">
+          <label for="newPassword">Nova senha<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+          <label for="confirmPassword">Confirme a nova senha<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+          <p class="password-hint">A senha deve ter pelo menos 8 caracteres.</p>
+          <p id="passwordMessage" class="form-message" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button class="secondary-button" data-close-modal="passwordModal" type="button">Cancelar</button>
+            <button id="savePasswordButton" class="primary-button" type="submit">Atualizar senha</button>
+          </div>
+        </form>
+      </section>
+    </div>
     </section>
   </div>
 </body>

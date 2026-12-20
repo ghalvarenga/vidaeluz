@@ -16,3 +16,41 @@ form{display:grid;gap:10px}label{margin-top:7px;font-size:13px;font-weight:600}i
 .mobile-menu-button,.mobile-shade{display:none}
 @media(max-width:850px){.sidebar{width:258px;transform:translateX(-100%);transition:transform .22s ease}.workspace,.sidebar-collapsed .workspace{margin-left:0}.mobile-menu-open .sidebar{transform:translateX(0)}.mobile-menu-button{display:grid;margin-right:12px;flex:none}.topbar{justify-content:flex-start;padding:0 18px}.breadcrumb{flex:1}.mobile-shade{position:fixed;z-index:15;inset:0;background:#0009}.mobile-menu-open .mobile-shade{display:block}.collapse-button{display:none}.content{padding:28px 20px}.app-footer{padding-inline:20px}}
 @media(max-width:600px){.stats-grid{grid-template-columns:1fr;gap:12px}.stat-card{min-height:125px}.page-heading{align-items:flex-start;flex-direction:column}.page-heading h1{font-size:35px}.today-label{white-space:normal}.topbar{height:66px}.user-copy{display:none}.welcome-card{align-items:flex-start;padding:19px}.login-card{padding:34px 24px 28px}}
+
+
+/* Menu da conta */
+.user-area{position:relative;display:flex;align-items:center;gap:10px}
+/* Mantém a aparência compacta da versão 1; o botão abre o menu sem virar um cartão. */
+.user-menu-button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:10px;width:auto;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent !important;color:var(--cream) !important;box-shadow:none !important;text-align:left;cursor:pointer}
+.user-menu-button:hover,.user-menu-button[aria-expanded="true"]{border:0;background:transparent !important;color:var(--cream) !important}
+.user-menu-button:focus-visible{outline:2px solid var(--gold);outline-offset:5px;border-radius:4px}
+.user-avatar-image{display:block;width:37px;height:37px;flex:none;border:1px solid #d9a94a66;border-radius:50%;object-fit:cover}
+.user-menu-chevron{margin-left:1px;color:var(--beige);font-size:12px}
+.user-dropdown{position:absolute;z-index:40;top:calc(100% + 9px);right:0;width:190px;padding:6px;border:1px solid var(--line);border-radius:11px;background:#10233f;box-shadow:0 15px 35px #0006}
+.user-dropdown button{display:block;width:100%;padding:11px 12px;border:0;border-radius:7px;background:transparent;color:var(--cream);text-align:left;font-size:12px}
+.user-dropdown button:hover{background:#d9a94a18;color:var(--gold-light)}
+.user-dropdown button:last-child{color:#e7b3a9}
+.modal-backdrop{position:fixed;z-index:100;inset:0;display:grid;place-items:center;overflow:auto;padding:22px;background:#020914c9;backdrop-filter:blur(5px)}
+.modal-card{position:relative;width:min(100%,570px);max-height:calc(100vh - 44px);overflow:auto;padding:32px;border:1px solid #d9a94a44;border-radius:16px;background:linear-gradient(155deg,#132945,#0a1628);box-shadow:0 25px 80px #0008}
+.modal-card h2{margin:7px 0 4px;font:600 34px/1.1 var(--title)}
+.modal-intro{margin:0 0 20px;color:#aab6c8;font-size:12px}
+.modal-close{position:absolute;top:15px;right:16px;width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:#ffffff08;color:var(--cream);font-size:22px}
+.profile-photo-row{display:flex;align-items:center;gap:16px;margin:10px 0 18px;padding:15px;border:1px solid var(--line);border-radius:11px;background:#ffffff05}
+.profile-photo-preview,.profile-photo-fallback{width:72px;height:72px;flex:none;border-radius:50%;object-fit:cover}
+.profile-photo-fallback{display:grid;place-items:center;border:1px solid #d9a94a66;background:#d9a94a1c;color:var(--gold-light);font-size:25px;font-weight:700}
+.photo-actions{display:grid;gap:7px}
+.file-label{display:inline-flex;align-items:center;justify-content:center;width:max-content;margin:0;padding:9px 13px;border:1px solid #d9a94a66;border-radius:8px;color:var(--gold-light);font-size:11px;cursor:pointer}
+.photo-actions small,.password-hint{color:#91a0b5;font-size:10px}
+.modal-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.modal-card label{display:grid;gap:7px;margin:0;color:#d8dfeb;font-size:11px}
+.modal-card input{min-height:43px;font-size:12px}
+.modal-card input:disabled{opacity:.7;cursor:not-allowed;background:#ffffff0a}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+.secondary-button{min-height:43px;padding:0 17px;border:1px solid var(--line);border-radius:8px;background:#ffffff08;color:var(--cream);font-size:12px}
+.modal-card .primary-button{min-height:43px;padding:0 18px;font-size:12px}
+.form-message{min-height:17px;margin:8px 0 0;color:var(--gold-light);font-size:11px;line-height:1.5}
+.form-message.error{color:#ffaaa5}
+.password-modal{width:min(100%,450px)}
+.password-modal form{gap:13px}
+.password-hint{margin:0}
+@media(max-width:600px){.user-menu-button{gap:6px;padding:4px}.user-menu-chevron{display:none}.user-avatar-image{width:34px;height:34px}.modal-card{padding:27px 20px}.modal-form-grid{grid-template-columns:1fr}.modal-actions{flex-direction:column-reverse}.modal-actions button{width:100%}}
