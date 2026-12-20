@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A1628">
+  <title>Painel administrativo | Instituto Vida e Luz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <script type="module" src="admin.js"></script>
+</head>
+<body>
+  <main id="loginView" class="login-view">
+    <section class="login-card" aria-labelledby="loginTitle">
+      <img class="brand-logo" src="../assets/icone-logotipo.png" alt="Instituto Vida e Luz">
+      <p class="eyebrow">INSTITUTO VIDA E LUZ</p>
+      <h1 id="loginTitle">Painel administrativo</h1>
+      <p class="intro">Acesse sua conta para continuar.</p>
+      <form id="loginForm" novalidate>
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username" placeholder="seu@email.com" required>
+        <label for="password">Senha</label>
+        <div class="password-wrap">
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+          <button class="show-password" id="togglePassword" type="button">Mostrar</button>
+        </div>
+        <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
+        <button id="submitButton" class="primary-button" type="submit"><span class="button-label">Entrar</span></button>
+      </form>
+      <p class="footer-note">Acesso restrito a usuários autorizados.</p>
+    </section>
+  </main>
+
+  <div id="appView" class="app-shell" hidden>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <img src="../assets/icone-logotipo.png" alt="" class="sidebar-logo">
+        <div class="brand-copy"><strong>Vida e Luz</strong><span>Painel administrativo</span></div>
+        <button id="collapseButton" class="icon-button collapse-button" type="button" aria-label="Recolher menu" title="Recolher menu">‹</button>
+      </div>
+      <div class="nav-caption">MENU PRINCIPAL</div>
+      <nav class="main-nav" aria-label="Navegação principal">
+        <button class="nav-item active" data-page="overview" type="button" title="Visão geral">
+          <span class="nav-icon">⌂</span><span class="nav-label">Visão geral</span>
+        </button>
+        <button class="nav-item" data-page="patients" type="button" title="Pacientes">
+          <span class="nav-icon">♙</span><span class="nav-label">Pacientes</span>
+        </button>
+        <button class="nav-item" data-page="appointments" type="button" title="Atendimentos">
+          <span class="nav-icon">▦</span><span class="nav-label">Atendimentos</span>
+        </button>
+        <button class="nav-item" data-page="records" type="button" title="Prontuários">
+          <span class="nav-icon">▤</span><span class="nav-label">Prontuários</span>
+        </button>
+        <button class="nav-item" data-page="audit" type="button" title="Auditoria">
+          <span class="nav-icon">◷</span><span class="nav-label">Auditoria</span>
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="secure-note"><span class="secure-dot"></span><span class="nav-label">Ambiente administrativo</span></div>
+        <button id="logoutButton" class="nav-item logout-item" type="button" title="Sair">
+          <span class="nav-icon">⇥</span><span class="nav-label">Sair</span>
+        </button>
+      </div>
+    </aside>
+
+    <div id="mobileShade" class="mobile-shade"></div>
+    <section class="workspace">
+      <header class="topbar">
+        <button id="mobileMenuButton" class="icon-button mobile-menu-button" type="button" aria-label="Abrir menu">☰</button>
+        <div class="breadcrumb"><span>Instituto Vida e Luz</span><i>/</i><strong id="breadcrumbTitle">Visão geral</strong></div>
+        <div class="user-area">
+          <div class="user-avatar">A</div>
+          <div class="user-copy"><strong id="userName">Administrador</strong><span>Administrador</span></div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-heading">
+          <div><p class="eyebrow align-left">INSTITUTO VIDA E LUZ</p><h1 id="pageTitle">Visão geral</h1><p id="pageDescription">Acompanhe os principais dados do instituto.</p></div>
+          <span class="today-label" id="todayLabel"></span>
+        </div>
+
+        <section id="overviewPage" class="page-section">
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon">♙</span><span class="stat-label">CADASTROS</span></div><strong id="patientCount" class="stat-value">—</strong><span class="stat-foot">Pacientes cadastrados</span></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon">◷</span><span class="stat-label">AGENDADOS</span></div><strong id="scheduledCount" class="stat-value">—</strong><span class="stat-foot">Atendimentos agendados</span></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon">✓</span><span class="stat-label">REALIZADOS</span></div><strong id="completedCount" class="stat-value">—</strong><span class="stat-foot">Atendimentos realizados</span></article>
+          </div>
+          <article class="welcome-card"><div class="welcome-mark">✦</div><div><h2>Bem-vindo ao painel</h2><p>O acesso administrativo está ativo. As áreas de pacientes, atendimentos, prontuários e auditoria serão desenvolvidas nas próximas etapas.</p></div></article>
+          <p id="dataMessage" class="data-message" role="status"></p>
+        </section>
+
+        <section id="placeholderPage" class="page-section placeholder-card" hidden>
+          <div class="placeholder-symbol" id="placeholderSymbol">♙</div>
+          <h2 id="placeholderTitle">Pacientes</h2>
+          <p id="placeholderText">Esta área será implementada na próxima etapa.</p>
+          <span class="coming-soon">EM DESENVOLVIMENTO</span>
+        </section>
+      </main>
+      <footer class="app-footer">Instituto Vida e Luz <span>•</span> Painel administrativo</footer>
+    </section>
+  </div>
+</body>
+</html>
