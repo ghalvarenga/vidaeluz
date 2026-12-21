@@ -376,7 +376,7 @@ blockquote cite {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1.4rem
 }
 
@@ -481,7 +481,7 @@ blockquote cite {
   color: var(--dourado-claro);
   margin-bottom: .2rem
 }
-
+/* 
 .form {
   display: grid;
   gap: 1.1rem
@@ -516,7 +516,7 @@ blockquote cite {
 
 .form-ok {
   color: var(--dourado-claro)
-}
+} */
 
 .footer {
   background: #071120;

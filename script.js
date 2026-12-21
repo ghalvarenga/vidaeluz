@@ -42,13 +42,13 @@ const observadorRevelar = new IntersectionObserver(entradas => {
 }, { threshold: 0.15 });
 alvos.forEach(el => observadorRevelar.observe(el));
 
-// Formulário de contato (demonstração — conecte ao seu backend/e-mail)
-const form = document.getElementById('formContato');
-form.addEventListener('submit', ev => {
-  ev.preventDefault();
-  document.getElementById('formOk').hidden = false;
-  form.reset();
-});
+// // Formulário de contato (demonstração — conecte ao seu backend/e-mail)
+// const form = document.getElementById('formContato');
+// form.addEventListener('submit', ev => {
+//   ev.preventDefault();
+//   document.getElementById('formOk').hidden = false;
+//   form.reset();
+// });
 
 // Ano atual no rodapé
 document.getElementById('ano').textContent = new Date().getFullYear();
