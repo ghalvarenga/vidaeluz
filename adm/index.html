@@ -1,20 +1,28 @@
 <!doctype html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0A1628">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Painel administrativo | Instituto Vida e Luz</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="admin.css">
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
   <script type="module" src="admin.js"></script>
 </head>
+
 <body>
   <main id="loginView" class="login-view">
     <section class="login-card" aria-labelledby="loginTitle">
-      <img class="brand-logo" src="https://institutovidaeluz.com.br/assets/icone-logotipo.png" alt="Instituto Vida e Luz">
+      <img class="brand-logo" src="./assets/icone-logotipo.png" alt="Instituto Vida e Luz">
       <p class="eyebrow">INSTITUTO VIDA E LUZ</p>
       <h1 id="loginTitle">Painel administrativo</h1>
       <p class="intro">Acesse sua conta para continuar.</p>
@@ -23,7 +31,8 @@
         <input id="email" name="email" type="email" autocomplete="username" placeholder="seu@email.com" required>
         <label for="password">Senha</label>
         <div class="password-wrap">
-          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+          <input id="password" name="password" type="password" autocomplete="current-password"
+            placeholder="Digite sua senha" required>
           <button class="show-password" id="togglePassword" type="button">Mostrar</button>
         </div>
         <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
@@ -36,9 +45,10 @@
   <div id="appView" class="app-shell" hidden>
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-brand">
-        <img src="https://institutovidaeluz.com.br/assets/icone-logotipo.png" alt="" class="sidebar-logo">
+        <img src="./assets/icone-logotipo.png" alt="" class="sidebar-logo">
         <div class="brand-copy"><strong>Vida e Luz</strong><span>Painel administrativo</span></div>
-        <button id="collapseButton" class="icon-button collapse-button" type="button" aria-label="Recolher menu" title="Recolher menu">‹</button>
+        <button id="collapseButton" class="icon-button collapse-button" type="button" aria-label="Recolher menu"
+          title="Recolher menu">‹</button>
       </div>
       <div class="nav-caption">MENU PRINCIPAL</div>
       <nav class="main-nav" aria-label="Navegação principal">
@@ -59,7 +69,8 @@
         </button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="secure-note"><span class="secure-dot"></span><span class="nav-label">Ambiente administrativo</span></div>
+        <div class="secure-note"><span class="secure-dot"></span><span class="nav-label">Ambiente administrativo</span>
+        </div>
         <button id="logoutButton" class="nav-item logout-item" type="button" title="Sair">
           <span class="nav-icon">⇥</span><span class="nav-label">Sair</span>
         </button>
@@ -69,8 +80,10 @@
     <div id="mobileShade" class="mobile-shade"></div>
     <section class="workspace">
       <header class="topbar">
-        <button id="mobileMenuButton" class="icon-button mobile-menu-button" type="button" aria-label="Abrir menu">☰</button>
-        <div class="breadcrumb"><span>Instituto Vida e Luz</span><i>/</i><strong id="breadcrumbTitle">Visão geral</strong></div>
+        <button id="mobileMenuButton" class="icon-button mobile-menu-button" type="button"
+          aria-label="Abrir menu">☰</button>
+        <div class="breadcrumb"><span>Instituto Vida e Luz</span><i>/</i><strong id="breadcrumbTitle">Visão
+            geral</strong></div>
         <div class="user-area">
           <button id="userMenuButton" class="user-menu-button" type="button" aria-haspopup="true" aria-expanded="false">
             <img id="userAvatar" class="user-avatar-image" alt="Foto do usuário" hidden>
@@ -88,29 +101,128 @@
 
       <main class="content">
         <div class="page-heading">
-          <div><p class="eyebrow align-left">INSTITUTO VIDA E LUZ</p><h1 id="pageTitle">Visão geral</h1><p id="pageDescription">Acompanhe os principais dados do instituto.</p></div>
+          <div>
+            <p class="eyebrow align-left">INSTITUTO VIDA E LUZ</p>
+            <h1 id="pageTitle">Visão geral</h1>
+            <p id="pageDescription">Acompanhe os principais dados do instituto.</p>
+          </div>
           <span class="today-label" id="todayLabel"></span>
         </div>
 
         <section id="overviewPage" class="page-section">
           <div class="stats-grid">
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon">♙</span><span class="stat-label">CADASTROS</span></div><strong id="patientCount" class="stat-value">—</strong><span class="stat-foot">Pacientes cadastrados</span></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon">◷</span><span class="stat-label">AGENDADOS</span></div><strong id="scheduledCount" class="stat-value">—</strong><span class="stat-foot">Atendimentos agendados</span></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon">✓</span><span class="stat-label">REALIZADOS</span></div><strong id="completedCount" class="stat-value">—</strong><span class="stat-foot">Atendimentos realizados</span></article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon">♙</span><span class="stat-label">CADASTROS</span></div>
+              <strong id="patientCount" class="stat-value">—</strong><span class="stat-foot">Pacientes
+                cadastrados</span>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon">◷</span><span class="stat-label">AGENDADOS</span></div>
+              <strong id="scheduledCount" class="stat-value">—</strong><span class="stat-foot">Atendimentos
+                agendados</span>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-icon">✓</span><span class="stat-label">REALIZADOS</span></div>
+              <strong id="completedCount" class="stat-value">—</strong><span class="stat-foot">Atendimentos
+                realizados</span>
+            </article>
           </div>
-          <article class="welcome-card"><div class="welcome-mark">✦</div><div><h2>Bem-vindo ao painel</h2><p>O acesso administrativo está ativo. As áreas de pacientes, atendimentos, prontuários e auditoria serão desenvolvidas nas próximas etapas.</p></div></article>
+          <article class="welcome-card">
+            <div class="welcome-mark">✦</div>
+            <div>
+              <h2>Bem-vindo ao painel</h2>
+              <p>O acesso administrativo está ativo. As áreas de pacientes, atendimentos, prontuários e auditoria serão
+                desenvolvidas nas próximas etapas.</p>
+            </div>
+          </article>
           <p id="dataMessage" class="data-message" role="status"></p>
         </section>
 
+        <section id="patientsPage" class="page-section patients-page" hidden>
+          <div class="patients-toolbar">
+            <div class="search-box"><span>⌕</span><input id="patientSearch" type="search"
+                placeholder="Buscar por nome, CPF, telefone ou e-mail..." autocomplete="off"></div>
+            <button id="newPatientButton" class="primary-button new-patient-button" type="button">＋ Novo
+              paciente</button>
+          </div>
+          <p id="patientsMessage" class="data-message" role="status" aria-live="polite"></p>
+          <div class="patients-table-wrap">
+            <table class="patients-table">
+              <thead>
+                <tr>
+                  <th>Paciente</th>
+                  <th>CPF</th>
+                  <th>Telefone</th>
+                  <th>Data de nascimento</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="patientsRows">
+                <tr>
+                  <td colspan="5" class="table-empty">Carregando pacientes...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination-row"><span id="patientsPageInfo">—</span>
+            <div><button id="patientsPrev" class="secondary-button" type="button">Anterior</button><button
+                id="patientsNext" class="secondary-button" type="button">Próxima</button></div>
+          </div>
+        </section>
         <section id="placeholderPage" class="page-section placeholder-card" hidden>
           <div class="placeholder-symbol" id="placeholderSymbol">♙</div>
-          <h2 id="placeholderTitle">Pacientes</h2>
+          <h2 id="placeholderTitle">Atendimentos</h2>
           <p id="placeholderText">Esta área será implementada na próxima etapa.</p>
           <span class="coming-soon">EM DESENVOLVIMENTO</span>
         </section>
       </main>
       <footer class="app-footer">Instituto Vida e Luz <span>•</span> Painel administrativo</footer>
     </section>
+
+    <div id="patientModal" class="modal-backdrop" hidden>
+      <section class="modal-card patient-modal" role="dialog" aria-modal="true" aria-labelledby="patientModalTitle">
+        <button class="modal-close" data-close-modal="patientModal" type="button" aria-label="Fechar">×</button>
+        <p class="eyebrow align-left">CADASTRO DE PACIENTES</p>
+        <h2 id="patientModalTitle">Novo paciente</h2>
+        <p class="modal-intro">Preencha os dados para cadastrar o paciente.</p>
+        <form id="patientForm">
+          <div class="profile-photo-row">
+            <img id="patientPhotoPreview" class="profile-photo-preview" alt="Prévia da foto do paciente" hidden>
+            <div id="patientPhotoFallback" class="profile-photo-fallback">P</div>
+            <div class="photo-actions"><label class="file-label" for="patientPhoto">Escolher foto</label><input
+                id="patientPhoto" type="file" accept="image/jpeg,image/png,image/webp" hidden><small>JPG, PNG ou WEBP.
+                Até 5 MB.</small></div>
+          </div>
+          <div class="modal-form-grid">
+            <label class="field-span-2" for="patientName">Nome completo<input id="patientName" required maxlength="160"
+                autocomplete="name"></label>
+            <label for="patientCpf">CPF<input id="patientCpf" inputmode="numeric" maxlength="14"
+                placeholder="000.000.000-00"></label>
+            <label for="patientSex">Sexo<select id="patientSex">
+                <option value="">Não informado</option>
+                <option value="feminino">Feminino</option>
+                <option value="masculino">Masculino</option>
+                <option value="outro">Outro</option>
+              </select></label>
+            <label for="patientBirth">Data de nascimento<input id="patientBirth" type="date"></label>
+            <label for="patientPhone">Telefone<input id="patientPhone" type="tel" maxlength="30"
+                placeholder="(00) 00000-0000"></label>
+            <label for="patientEmail" class="field-span-2">E-mail<input id="patientEmail" type="email"
+                maxlength="160"></label>
+            <label for="patientHeight">Altura (m)<input id="patientHeight" type="number" min="0" max="3" step="0.01"
+                placeholder="1,70"></label>
+            <label for="patientWeight">Peso (kg)<input id="patientWeight" type="number" min="0" max="500" step="0.1"
+                placeholder="70,0"></label>
+            <label for="patientNotes" class="field-span-2">Observações<textarea id="patientNotes" rows="3"
+                maxlength="3000"></textarea></label>
+          </div>
+          <p id="patientFormMessage" class="form-message" role="status" aria-live="polite"></p>
+          <div class="modal-actions"><button class="secondary-button" data-close-modal="patientModal"
+              type="button">Cancelar</button><button id="savePatientButton" class="primary-button" type="submit">Salvar
+              paciente</button></div>
+        </form>
+      </section>
+    </div>
 
     <div id="accountModal" class="modal-backdrop" hidden>
       <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
@@ -129,9 +241,12 @@
             </div>
           </div>
           <div class="modal-form-grid">
-            <label for="accountFirstName">Nome<input id="accountFirstName" required maxlength="80" autocomplete="given-name"></label>
-            <label for="accountLastName">Sobrenome<input id="accountLastName" required maxlength="100" autocomplete="family-name"></label>
-            <label for="accountPhone">Telefone<input id="accountPhone" type="tel" maxlength="30" autocomplete="tel" placeholder="(00) 00000-0000"></label>
+            <label for="accountFirstName">Nome<input id="accountFirstName" required maxlength="80"
+                autocomplete="given-name"></label>
+            <label for="accountLastName">Sobrenome<input id="accountLastName" required maxlength="100"
+                autocomplete="family-name"></label>
+            <label for="accountPhone">Telefone<input id="accountPhone" type="tel" maxlength="30" autocomplete="tel"
+                placeholder="(00) 00000-0000"></label>
             <label for="accountEmail">E-mail<input id="accountEmail" type="email" readonly disabled></label>
           </div>
           <p id="accountMessage" class="form-message" role="status" aria-live="polite"></p>
@@ -150,8 +265,10 @@
         <h2 id="passwordTitle">Alterar senha</h2>
         <p class="modal-intro">Escolha uma nova senha para sua conta.</p>
         <form id="passwordForm">
-          <label for="newPassword">Nova senha<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
-          <label for="confirmPassword">Confirme a nova senha<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+          <label for="newPassword">Nova senha<input id="newPassword" type="password" minlength="8"
+              autocomplete="new-password" required></label>
+          <label for="confirmPassword">Confirme a nova senha<input id="confirmPassword" type="password" minlength="8"
+              autocomplete="new-password" required></label>
           <p class="password-hint">A senha deve ter pelo menos 8 caracteres.</p>
           <p id="passwordMessage" class="form-message" role="status" aria-live="polite"></p>
           <div class="modal-actions">
@@ -164,4 +281,5 @@
     </section>
   </div>
 </body>
+
 </html>

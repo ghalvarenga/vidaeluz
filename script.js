@@ -48,7 +48,7 @@ alvos.forEach(el => observadorRevelar.observe(el));
 //   ev.preventDefault();
 //   document.getElementById('formOk').hidden = false;
 //   form.reset();
-// });
+// });navigator.serviceWorker.register
 
 // Ano atual no rodapé
 document.getElementById('ano').textContent = new Date().getFullYear();

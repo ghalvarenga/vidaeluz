@@ -1,0 +1,21 @@
+INSTITUTO VIDA E LUZ — MÓDULO DE PACIENTES
+
+1. Faça backup dos arquivos atuais da pasta adm.
+2. No Supabase, abra SQL Editor e execute migration_pacientes.sql.
+3. Publique na pasta adm os arquivos index.html, admin.js e admin.css deste pacote.
+   Mantenha supabase.js atual e não altere a pasta assets do site principal.
+4. Abra o painel e entre em Pacientes.
+
+FUNCIONALIDADES
+- Cadastro, edição e exclusão de pacientes.
+- Busca por nome, CPF, telefone e e-mail.
+- Paginação de 10 registros.
+- Foto armazenada no bucket privado pacientes-fotos já preparado.
+- CPF opcional: pode deixar em branco. Se informado, é validado e não pode se repetir.
+- Sexo opcional, com opções Feminino, Masculino, Outro e Não informado.
+
+OBSERVAÇÕES
+- O CPF é armazenado apenas com os 11 dígitos.
+- O bucket pacientes-fotos e suas políticas de acesso devem estar previamente criados conforme a etapa anterior.
+- A exclusão de paciente pode ser impedida pelo banco caso existam atendimentos ou prontuários vinculados. Nesse caso, o sistema mostrará o erro do Supabase.
+- Teste primeiro no ambiente local/Live Server antes de publicar.

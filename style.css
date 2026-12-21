@@ -18,7 +18,7 @@
 }
 
 html {
-  scroll-behavior: smooth
+  scroll-behavior: smooth;
 }
 
 body {
@@ -481,6 +481,22 @@ blockquote cite {
   color: var(--dourado-claro);
   margin-bottom: .2rem
 }
+
+
+.contato-icone {
+  display: inline-flex;
+  color: var(--bege);
+  width: 25px;
+  margin: 5px 20px 0 0;
+}
+
+.contato-icone-youtube {
+  display: inline-flex;
+  align-items: center;
+  color: var(--bege);
+  width: 36px;
+}
+
 /* 
 .form {
   display: grid;
@@ -563,6 +579,7 @@ blockquote cite {
 
 /* Responsivo */
 @media(max-width:900px) {
+
   .cards {
     grid-template-columns: repeat(2, 1fr)
   }
@@ -628,5 +645,25 @@ blockquote cite {
   .linha-h span:nth-child(2) {
     grid-column: 1/-1;
     order: 3
+  }
+
+  .contato-grid>div {
+    min-width: 0;
+  }
+
+  .mapa {
+    width: 100%;
+  }
+
+  .mapa iframe {
+    width: 100% !important;
+    height: 350px;
+    display: block;
+    border: 0;
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
   }
 }
