@@ -1215,3 +1215,78 @@ input::placeholder {
         padding: 24px 18px
     }
 }
+
+/* Atendimentos, prontuários e histórico do paciente */
+.patient-history{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:11px;background:#050e1b55}
+.history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.history-heading h3{margin:0;color:var(--cream);font:600 19px var(--title)}
+.history-list{display:grid;gap:8px}
+.history-item{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#10233f80;color:var(--cream);text-align:left;cursor:pointer}
+.history-item:hover{border-color:#d9a94a88;background:#d9a94a10}
+.history-item strong{font-size:12px}
+.history-item span{color:#aebbd0;font-size:11px;line-height:1.5}
+#appointmentModal,#recordModal{z-index:110}
+@media(max-width:600px){.history-heading{align-items:stretch;flex-direction:column}.history-heading button{width:100%}}
+
+/* Visão geral por períodos */
+.welcome-card {
+    margin-top: 0;
+    margin-bottom: 28px;
+}
+.welcome-card h2 span {
+    color: var(--gold-light);
+}
+.overview-period {
+    margin: 0 0 27px;
+}
+.overview-section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 0 0 13px;
+}
+.overview-section-heading h2 {
+    margin: 0;
+    color: var(--cream);
+    font: 600 25px/1.1 var(--title);
+}
+.overview-section-heading span {
+    color: #9eabc0;
+    font-size: 11px;
+}
+.overview-filter {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto;
+    align-items: end;
+    gap: 14px;
+    max-width: 780px;
+    margin-bottom: 8px;
+}
+.overview-filter label {
+    display: grid;
+    gap: 7px;
+    margin: 0;
+    color: var(--beige);
+    font-size: 12px;
+}
+.overview-filter .primary-button {
+    min-width: 130px;
+    padding: 0 20px;
+}
+.data-message.error {
+    color: #ffaaa5;
+}
+@media (max-width: 700px) {
+    .overview-filter {
+        grid-template-columns: 1fr;
+    }
+    .overview-filter .primary-button {
+        width: 100%;
+    }
+    .overview-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+}

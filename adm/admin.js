@@ -14,9 +14,13 @@ let selectedPhoto = null;
 let currentPhotoUrl = null;
 let editingPatientId = null;
 let selectedPatientPhoto = null;
-let patientPage = 0;
-const patientPageSize = 10;
 let patientSearchTimer = null;
+let editingAppointmentId = null;
+let editingRecordId = null;
+let selectedPatientForAppointment = null;
+let selectedAppointmentForRecord = null;
+let appointmentCache = [];
+let patientCache = [];
 
 function showLoginMessage(text, type = '') {
   loginMessage.textContent = text;
@@ -81,6 +85,7 @@ function openDashboard(profile, user) {
   loginView.hidden = true;
   appView.hidden = false;
   $('#userName').textContent = profile.nome || 'Administrador';
+  $('#welcomeUserName').textContent = profile.nome || 'Administrador';
   $('#todayLabel').textContent = new Intl.DateTimeFormat('pt-BR', {
     weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
   }).format(new Date());
@@ -93,24 +98,76 @@ function openLogin(message = '') {
   $('#userDropdown').hidden = true;
   if (message) showLoginMessage(message, 'error');
 }
+function localDayBounds(date = new Date()) {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const end = new Date(start); end.setDate(end.getDate() + 1);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+function weekBounds(date = new Date()) {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const weekday = (start.getDay() + 6) % 7;
+  start.setDate(start.getDate() - weekday);
+  const end = localDayBounds(date).end;
+  return { start: start.toISOString(), end };
+}
+async function getOverviewCounts(start, end) {
+  const patientQuery = supabase.from('pacientes').select('id', { count: 'exact', head: true })
+    .gte('created_at', start).lt('created_at', end);
+  const scheduledQuery = supabase.from('atendimentos').select('id', { count: 'exact', head: true })
+    .gte('created_at', start).lt('created_at', end).eq('status', 'agendado');
+  const completedQuery = supabase.from('atendimentos').select('id', { count: 'exact', head: true })
+    .gte('created_at', start).lt('created_at', end).eq('status', 'realizado');
+  const results = await Promise.all([patientQuery, scheduledQuery, completedQuery]);
+  const failed = results.find(result => result.error);
+  if (failed) throw failed.error;
+  return results.map(result => result.count ?? 0);
+}
+function renderOverviewGroup(prefix, counts) {
+  $(`#${prefix}Patients`).textContent = counts[0];
+  $(`#${prefix}Scheduled`).textContent = counts[1];
+  $(`#${prefix}Completed`).textContent = counts[2];
+}
 async function loadOverview() {
   $('#dataMessage').textContent = 'Atualizando indicadores...';
-  const results = await Promise.all([
-    supabase.from('pacientes').select('id', { count: 'exact', head: true }),
-    supabase.from('atendimentos').select('id', { count: 'exact', head: true }).eq('status', 'agendado'),
-    supabase.from('atendimentos').select('id', { count: 'exact', head: true }).eq('status', 'realizado')
-  ]);
-  const failed = results.find(result => result.error);
-  if (failed) {
-    console.error('Erro ao carregar indicadores:', failed.error);
-    $('#dataMessage').textContent = 'Não foi possível carregar os indicadores. Verifique as permissões das tabelas.';
+  try {
+    const today = localDayBounds();
+    const week = weekBounds();
+    const [todayCounts, weekCounts] = await Promise.all([
+      getOverviewCounts(today.start, today.end),
+      getOverviewCounts(week.start, week.end)
+    ]);
+    renderOverviewGroup('today', todayCounts);
+    renderOverviewGroup('week', weekCounts);
+    $('#dataMessage').textContent = 'Indicadores calculados pela data de cadastro dos registros.';
+  } catch (error) {
+    console.error('Erro ao carregar indicadores:', error);
+    $('#dataMessage').textContent = `Não foi possível carregar os indicadores: ${error.message || 'verifique as permissões das tabelas.'}`;
+  }
+}
+async function loadCustomOverview() {
+  const from = $('#overviewDateFrom').value;
+  const to = $('#overviewDateTo').value;
+  if (!from || !to) {
+    $('#customOverviewMessage').textContent = 'Informe a data inicial e a data final.';
     return;
   }
-  $('#patientCount').textContent = results[0].count ?? 0;
-  $('#scheduledCount').textContent = results[1].count ?? 0;
-  $('#completedCount').textContent = results[2].count ?? 0;
-  $('#dataMessage').textContent = 'Indicadores atualizados com os dados disponíveis no sistema.';
+  if (from > to) {
+    $('#customOverviewMessage').textContent = 'A data inicial não pode ser posterior à data final.';
+    return;
+  }
+  const start = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`); end.setDate(end.getDate() + 1);
+  $('#customOverviewMessage').textContent = 'Consultando período...';
+  try {
+    const counts = await getOverviewCounts(start.toISOString(), end.toISOString());
+    renderOverviewGroup('custom', counts);
+    $('#customOverviewMessage').textContent = `Resultados de ${new Intl.DateTimeFormat('pt-BR').format(start)} até ${new Intl.DateTimeFormat('pt-BR').format(new Date(`${to}T00:00:00`))}.`;
+  } catch (error) {
+    console.error('Erro ao consultar período:', error);
+    $('#customOverviewMessage').textContent = `Não foi possível consultar o período: ${error.message || ''}`;
+  }
 }
+
 const pages = {
   overview: { title: 'Visão geral', description: 'Acompanhe os principais dados do instituto.' },
   patients: { title: 'Pacientes', description: 'Cadastro e consulta de pacientes.', symbol: '♙' },
@@ -128,11 +185,15 @@ function navigate(page) {
   $('#pageDescription').textContent = item.description;
   $('#overviewPage').hidden = page !== 'overview';
   $('#patientsPage').hidden = page !== 'patients';
-  $('#placeholderPage').hidden = page === 'overview' || page === 'patients';
+  $('#appointmentsPage').hidden = page !== 'appointments';
+  $('#recordsPage').hidden = page !== 'records';
+  $('#placeholderPage').hidden = !['audit'].includes(page);
   if (page === 'patients') loadPatients();
-  if (page !== 'overview' && page !== 'patients') {
+  if (page === 'appointments') loadAppointments();
+  if (page === 'records') loadRecords();
+  if (page === 'audit') {
     $('#placeholderTitle').textContent = item.title;
-    $('#placeholderText').textContent = `A área de ${item.title.toLowerCase()} será implementada em uma próxima etapa.`;
+    $('#placeholderText').textContent = 'Registros de auditoria do sistema.';
     $('#placeholderSymbol').textContent = item.symbol;
   }
   document.body.classList.remove('mobile-menu-open');
@@ -191,6 +252,7 @@ function patientFormReset() {
   $('#patientPhotoFallback').textContent = 'P';
   selectedPatientPhoto = null;
   editingPatientId = null;
+  $('#patientHistory').hidden = true;
   $('#patientModalTitle').textContent = 'Novo paciente';
   $('#savePatientButton').textContent = 'Salvar paciente';
   showFormMessage('#patientFormMessage', '');
@@ -199,33 +261,78 @@ function openNewPatient() {
   patientFormReset();
   openModal('#patientModal');
 }
+function searchDateKey(value) {
+  const term = (value || '').trim();
+  let match = term.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (match) return `${match[3]}-${match[2]}-${match[1]}`;
+  match = term.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) return term;
+  return null;
+}
+function dateMatches(value, term) {
+  if (!value || !term) return false;
+  const key = searchDateKey(term);
+  const iso = String(value).slice(0, 10);
+  if (key) return iso === key;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  const localized = new Intl.DateTimeFormat('pt-BR').format(date);
+  return localized.toLowerCase().includes(term.toLowerCase()) || iso.includes(term);
+}
+function patientMatchesSearch(patient, term) {
+  if (!term) return true;
+  const normalized = term.toLowerCase();
+  const cpf = digits(term);
+  return [patient.nome, patient.cpf, patient.telefone, patient.email, patient.sexo]
+    .some(value => String(value || '').toLowerCase().includes(normalized)) ||
+    (cpf && digits(patient.cpf || '').includes(cpf)) ||
+    dateMatches(patient.data_nascimento, term);
+}
+function dateTimeMatches(value, term) {
+  if (!value || !term) return false;
+  const iso = String(value).slice(0, 10);
+  const key = searchDateKey(term);
+  if (key) return iso === key;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  const dateText = new Intl.DateTimeFormat('pt-BR').format(date);
+  const dateTimeText = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date);
+  return iso.includes(term) || dateText.includes(term) || dateTimeText.toLowerCase().includes(term.toLowerCase());
+}
+async function fetchAllRows(query) {
+  const all = [];
+  let offset = 0;
+  const batchSize = 1000;
+  while (true) {
+    const { data, error } = await query.range(offset, offset + batchSize - 1);
+    if (error) return { data: null, error };
+    all.push(...(data || []));
+    if (!data || data.length < batchSize) break;
+    offset += batchSize;
+  }
+  return { data: all, error: null };
+}
 async function loadPatients() {
   const rows = $('#patientsRows');
   rows.innerHTML = '<tr><td colspan="5" class="table-empty">Carregando pacientes...</td></tr>';
   $('#patientsMessage').textContent = '';
   const search = $('#patientSearch').value.trim();
   let query = supabase.from('pacientes')
-    .select('id,nome,cpf,sexo,data_nascimento,telefone,email,foto_path', { count: 'exact' })
-    .order('nome', { ascending: true });
-  if (search) {
-    const safe = search.replace(/[(),]/g, ' ').replace(/[%_]/g, '');
-    const cpfDigits = digits(search);
-    const clauses = [`nome.ilike.%${safe}%`, `telefone.ilike.%${safe}%`, `email.ilike.%${safe}%`];
-    if (cpfDigits) clauses.push(`cpf.ilike.%${cpfDigits}%`);
-    query = query.or(clauses.join(','));
-  }
-  const from = patientPage * patientPageSize;
-  const { data, error, count } = await query.range(from, from + patientPageSize - 1);
+    .select('id,nome,cpf,sexo,data_nascimento,telefone,email,foto_path,created_at')
+    .order('created_at', { ascending: false });
+  const result = search ? await fetchAllRows(query) : await query.limit(10);
+  const { data, error } = result;
   if (error) {
     console.error('Erro ao consultar pacientes:', error);
-    rows.innerHTML = '<tr><td colspan="5" class="table-empty">Não foi possível carregar os pacientes. Verifique a migração e as permissões do Supabase.</td></tr>';
+    rows.innerHTML = '<tr><td colspan="5" class="table-empty">Não foi possível carregar os pacientes. Verifique as permissões do Supabase.</td></tr>';
     $('#patientsMessage').textContent = error.message;
     return;
   }
-  if (!data?.length) {
+  const filtered = (data || []).filter(patient => patientMatchesSearch(patient, search));
+  if (!filtered.length) {
     rows.innerHTML = `<tr><td colspan="5" class="table-empty">${search ? 'Nenhum paciente encontrado para essa busca.' : 'Nenhum paciente cadastrado.'}</td></tr>`;
   } else {
-    rows.innerHTML = data.map(patient => `<tr>
+    rows.innerHTML = filtered.map(patient => `<tr>
       <td><strong>${escapeHtml(patient.nome)}</strong></td>
       <td>${patient.cpf ? escapeHtml(formatCpf(patient.cpf)) : '—'}</td>
       <td>${escapeHtml(patient.telefone || '—')}</td>
@@ -233,11 +340,8 @@ async function loadPatients() {
       <td><div class="table-actions"><button class="table-action" type="button" data-edit-patient="${patient.id}">Editar</button><button class="table-action danger" type="button" data-delete-patient="${patient.id}" data-patient-name="${escapeHtml(patient.nome)}">Excluir</button></div></td>
     </tr>`).join('');
   }
-  const total = count ?? (from + (data?.length || 0));
-  $('#patientsPageInfo').textContent = total ? `${from + 1}–${Math.min(from + (data?.length || 0), total)} de ${total}` : '0 pacientes';
-  $('#patientsPrev').disabled = patientPage === 0;
-  $('#patientsNext').disabled = from + patientPageSize >= total;
 }
+
 async function editPatient(id) {
   patientFormReset();
   const { data, error } = await supabase.from('pacientes').select('*').eq('id', id).single();
@@ -251,9 +355,10 @@ async function editPatient(id) {
   $('#patientBirth').value = data.data_nascimento || '';
   $('#patientPhone').value = data.telefone || '';
   $('#patientEmail').value = data.email || '';
-  $('#patientHeight').value = data.altura ?? '';
-  $('#patientWeight').value = data.peso ?? '';
   $('#patientNotes').value = data.observacoes || '';
+  $('#patientAnamnesis').value = data.anamnese || '';
+  $('#patientHistory').hidden = false;
+  loadPatientHistory(id);
   if (data.foto_path) {
     const { data: signed } = await supabase.storage.from('pacientes-fotos').createSignedUrl(data.foto_path, 3600);
     if (signed?.signedUrl) {
@@ -278,9 +383,8 @@ async function savePatient(event) {
     data_nascimento: $('#patientBirth').value || null,
     telefone: $('#patientPhone').value.trim() || null,
     email: $('#patientEmail').value.trim() || null,
-    altura: $('#patientHeight').value ? Number($('#patientHeight').value.replace(',', '.')) : null,
-    peso: $('#patientWeight').value ? Number($('#patientWeight').value.replace(',', '.')) : null,
     observacoes: $('#patientNotes').value.trim() || null,
+    anamnese: $('#patientAnamnesis').value.trim() || null,
     updated_at: new Date().toISOString()
   };
   const wasEditing = Boolean(editingPatientId);
@@ -321,13 +425,201 @@ async function deletePatient(id, name) {
   if (!confirm(`Deseja realmente excluir o cadastro de ${name}?`)) return;
   const { error } = await supabase.from('pacientes').delete().eq('id', id);
   if (error) {
-    $('#patientsMessage').textContent = `Não foi possível excluir: ${error.message}`;
+    const linked = error.code === '23503' || /foreign key|violates/i.test(error.message || '');
+    $('#patientsMessage').textContent = linked
+      ? 'Não é possível excluir este paciente, pois existem atendimentos vinculados. Exclua primeiro todos os atendimentos relacionados.'
+      : `Não foi possível excluir: ${error.message}`;
     return;
   }
   $('#patientsMessage').textContent = 'Paciente excluído.';
   await loadPatients(); loadOverview();
 }
+
+function localDateTime(value = new Date()) {
+  const d = new Date(value);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function displayDate(value) {
+  if (!value) return '—';
+  return new Intl.DateTimeFormat('pt-BR', {dateStyle:'short', timeStyle:'short'}).format(new Date(value));
+}
+function calculateAge(birth, at = new Date()) {
+  if (!birth) return 'Não informada';
+  const b = new Date(`${birth}T00:00:00`);
+  const d = new Date(at);
+  let age = d.getFullYear() - b.getFullYear();
+  if (d.getMonth() < b.getMonth() || (d.getMonth() === b.getMonth() && d.getDate() < b.getDate())) age--;
+  return age >= 0 ? `${age} anos` : 'Data inválida';
+}
+async function fetchPatientsForSelect() {
+  const {data,error}=await supabase.from('pacientes').select('id,nome,data_nascimento').order('nome');
+  if(error) throw error;
+  patientCache=data||[];
+  return patientCache;
+}
+async function loadPatientHistory(patientId) {
+  const host=$('#patientHistoryRows');
+  host.innerHTML='<p class="table-empty">Carregando histórico...</p>';
+  const {data,error}=await supabase.from('atendimentos').select('id,tipo,status,data_hora').eq('paciente_id',patientId).order('data_hora',{ascending:false});
+  if(error){host.textContent=`Não foi possível carregar o histórico: ${error.message}`;return;}
+  if(!data?.length){host.innerHTML='<p class="table-empty">Nenhum atendimento cadastrado.</p>';return;}
+  host.innerHTML=data.map(a=>`<button type="button" class="history-item" data-open-appointment="${a.id}"><strong>${escapeHtml(a.tipo)}</strong><span>${displayDate(a.data_hora)} · ${escapeHtml(a.status)}</span></button>`).join('');
+}
+async function loadAppointments() {
+  const rows = $('#appointmentsRows');
+  rows.innerHTML = '<tr><td colspan="5" class="table-empty">Carregando...</td></tr>';
+  $('#appointmentsMessage').textContent = '';
+  $('#appointmentsMessage').classList.remove('error');
+  const term = $('#appointmentSearch').value.trim();
+  let query = supabase.from('atendimentos')
+    .select('id,paciente_id,tipo,status,data_hora,created_at,pacientes(nome,cpf,telefone,email,sexo,data_nascimento)')
+    .order('created_at', { ascending: false });
+  const result = term ? await fetchAllRows(query) : await query.limit(10);
+  const { data, error } = result;
+  if (error) { rows.innerHTML = `<tr><td colspan="5" class="table-empty">Erro: ${escapeHtml(error.message)}</td></tr>`; return; }
+  appointmentCache = data || [];
+  const filtered = appointmentCache.filter(a => {
+    const patient = a.pacientes || {};
+    return !term || patientMatchesSearch(patient, term) ||
+      [a.tipo, a.status].some(value => String(value || '').toLowerCase().includes(term.toLowerCase())) ||
+      dateTimeMatches(a.data_hora, term) || dateTimeMatches(a.created_at, term);
+  });
+  rows.innerHTML = filtered.length ? filtered.map(a => `<tr><td><strong>${escapeHtml(a.pacientes?.nome || 'Paciente')}</strong></td><td>${displayDate(a.data_hora)}</td><td>${escapeHtml(a.tipo)}</td><td>${escapeHtml(a.status)}</td><td><div class="table-actions"><button class="table-action" data-edit-appointment="${a.id}" type="button">Abrir</button><button class="table-action danger" data-delete-appointment="${a.id}" type="button">Excluir</button></div></td></tr>`).join('') : '<tr><td colspan="5" class="table-empty">Nenhum atendimento encontrado.</td></tr>';
+  $('#appointmentsMessage').textContent = term ? `${filtered.length} resultado(s) para a busca.` : 'Exibindo os 10 atendimentos cadastrados mais recentemente.';
+}
+async function loadRecords() {
+  const rows = $('#recordsRows');
+  rows.innerHTML = '<tr><td colspan="5" class="table-empty">Carregando...</td></tr>';
+  $('#recordsMessage').textContent = '';
+  const term = $('#recordSearch').value.trim();
+  let query = supabase.from('prontuarios')
+    .select('id,paciente_id,atendimento_id,data_registro,created_at,queixa,pacientes(nome,cpf,telefone,email,sexo,data_nascimento),atendimentos(tipo)')
+    .order('created_at', { ascending: false });
+  const result = term ? await fetchAllRows(query) : await query.limit(10);
+  const { data, error } = result;
+  if (error) { rows.innerHTML = `<tr><td colspan="5" class="table-empty">Erro: ${escapeHtml(error.message)}. Verifique a migração SQL.</td></tr>`; return; }
+  const filtered = (data || []).filter(record => {
+    const patient = record.pacientes || {};
+    return !term || patientMatchesSearch(patient, term) ||
+      String(record.queixa || '').toLowerCase().includes(term.toLowerCase()) ||
+      String(record.atendimentos?.tipo || '').toLowerCase().includes(term.toLowerCase()) ||
+      dateTimeMatches(record.data_registro, term) || dateTimeMatches(record.created_at, term);
+  });
+  rows.innerHTML = filtered.length ? filtered.map(r => `<tr><td><strong>${escapeHtml(r.pacientes?.nome || 'Paciente')}</strong></td><td>${escapeHtml(r.atendimentos?.tipo || 'Atendimento')}</td><td>${displayDate(r.data_registro)}</td><td>${escapeHtml((r.queixa || '').slice(0,90))}</td><td><div class="table-actions"><button class="table-action" data-edit-record="${r.id}" type="button">Abrir</button><button class="table-action danger" data-delete-record="${r.id}" type="button">Excluir</button></div></td></tr>`).join('') : '<tr><td colspan="5" class="table-empty">Nenhum prontuário encontrado.</td></tr>';
+  $('#recordsMessage').textContent = term ? `${filtered.length} resultado(s) para a busca.` : 'Exibindo os 10 prontuários cadastrados mais recentemente.';
+}
+
+async function openAppointment(id=null, patientId=null) {
+  editingAppointmentId=id; selectedPatientForAppointment=patientId;
+  $('#appointmentForm').reset(); showFormMessage('#appointmentFormMessage','');
+  const patients=await fetchPatientsForSelect();
+  $('#appointmentPatient').innerHTML=patients.map(p=>`<option value="${p.id}">${escapeHtml(p.nome)}</option>`).join('');
+  if(patientId) $('#appointmentPatient').value=patientId;
+  $('#appointmentDate').value=localDateTime();
+  $('#appointmentRecords').hidden=!id;
+  $('#appointmentModalTitle').textContent=id?'Atendimento':'Novo atendimento';
+  $('#saveAppointmentButton').textContent=id?'Salvar alterações':'Salvar atendimento';
+  if(id){
+    const {data,error}=await supabase.from('atendimentos').select('*').eq('id',id).single();
+    if(error) return showFormMessage('#appointmentFormMessage',error.message,'error');
+    $('#appointmentPatient').value=data.paciente_id; $('#appointmentType').value=data.tipo;
+    $('#appointmentStatus').value=data.status; $('#appointmentDate').value=localDateTime(data.data_hora);
+    $('#appointmentNotes').value=data.observacoes||'';
+    const {data:records}=await supabase.from('prontuarios').select('id,data_registro,queixa').eq('atendimento_id',id).order('data_registro',{ascending:false});
+    $('#appointmentRecordsRows').innerHTML=records?.length?records.map(r=>`<button type="button" class="history-item" data-edit-record="${r.id}"><strong>${displayDate(r.data_registro)}</strong><span>${escapeHtml((r.queixa||'').slice(0,120))}</span></button>`).join(''):'<p class="table-empty">Nenhum prontuário vinculado.</p>';
+  }
+  openModal('#appointmentModal');
+}
+async function saveAppointment(event) {
+  event.preventDefault();
+  const payload={paciente_id:$('#appointmentPatient').value,tipo:$('#appointmentType').value.trim(),status:$('#appointmentStatus').value,data_hora:new Date($('#appointmentDate').value).toISOString(),observacoes:$('#appointmentNotes').value.trim()||null,updated_at:new Date().toISOString()};
+  const btn=$('#saveAppointmentButton');btn.disabled=true;
+  try{
+    let result;
+    if(editingAppointmentId) result=await supabase.from('atendimentos').update(payload).eq('id',editingAppointmentId);
+    else result=await supabase.from('atendimentos').insert({...payload,created_by:currentUser.id});
+    if(result.error) throw result.error;
+    closeModal('#appointmentModal'); await loadAppointments(); await loadOverview();
+    if(selectedPatientForAppointment) await loadPatientHistory(selectedPatientForAppointment);
+  }catch(e){showFormMessage('#appointmentFormMessage',e.message||'Não foi possível salvar.','error');}
+  finally{btn.disabled=false;}
+}
+async function deleteAppointment(id) {
+  const {count,error:checkError}=await supabase.from('prontuarios').select('id',{count:'exact',head:true}).eq('atendimento_id',id);
+  if(checkError){$('#appointmentsMessage').textContent=checkError.message;return;}
+  if(count>0){$('#appointmentsMessage').textContent='Este atendimento possui prontuário(s) vinculado(s). Para excluí-lo, primeiro exclua o(s) prontuário(s) relacionado(s).';$('#appointmentsMessage').classList.add('error');return;}
+  if(!confirm('Deseja realmente excluir este atendimento?'))return;
+  const {error}=await supabase.from('atendimentos').delete().eq('id',id);
+  if(error){$('#appointmentsMessage').textContent=error.message;return;}
+  await loadAppointments();await loadOverview();
+}
+async function openRecord(id=null, appointmentId=null) {
+  editingRecordId=id; selectedAppointmentForRecord=appointmentId;
+  $('#recordForm').reset();showFormMessage('#recordFormMessage','');
+  const {data:appointments,error}=await supabase.from('atendimentos').select('id,paciente_id,tipo,data_hora,pacientes(nome,data_nascimento)').order('data_hora',{ascending:false});
+  if(error) return showFormMessage('#recordFormMessage',error.message,'error');
+  $('#recordAppointment').innerHTML=(appointments||[]).map(a=>`<option value="${a.id}">${escapeHtml(a.pacientes?.nome||'Paciente')} — ${escapeHtml(a.tipo)} (${displayDate(a.data_hora)})</option>`).join('');
+  if(appointmentId) $('#recordAppointment').value=appointmentId;
+  $('#recordDate').value=localDateTime();
+  const updateAge=()=>{const a=appointments.find(x=>x.id===$('#recordAppointment').value);$('#recordAge').value=calculateAge(a?.pacientes?.data_nascimento,$('#recordDate').value||new Date());};
+  $('#recordAppointment').onchange=updateAge;$('#recordDate').oninput=updateAge;updateAge();
+  $('#recordModalTitle').textContent=id?'Editar prontuário':'Novo prontuário';
+  if(id){
+    const {data,error:e}=await supabase.from('prontuarios').select('*').eq('id',id).single();
+    if(e)return showFormMessage('#recordFormMessage',e.message,'error');
+    $('#recordAppointment').value=data.atendimento_id;$('#recordDate').value=localDateTime(data.data_registro);
+    $('#recordHeight').value=data.altura??'';$('#recordWeight').value=data.peso??'';$('#recordComplaint').value=data.queixa||data.registro||'';
+    updateAge();
+  }
+  openModal('#recordModal');
+}
+async function saveRecord(event) {
+  event.preventDefault();
+  const appointmentId=$('#recordAppointment').value;
+  const heightValue = $('#recordHeight').value;
+  const weightValue = $('#recordWeight').value;
+  if (!heightValue || Number(heightValue) <= 0) return showFormMessage('#recordFormMessage', 'Informe a altura do paciente.', 'error');
+  if (!weightValue || Number(weightValue) <= 0) return showFormMessage('#recordFormMessage', 'Informe o peso do paciente.', 'error');
+  const {data:appointment,error:appointmentError}=await supabase.from('atendimentos').select('paciente_id').eq('id',appointmentId).single();
+  if(appointmentError)return showFormMessage('#recordFormMessage',appointmentError.message,'error');
+  const payload={paciente_id:appointment.paciente_id,atendimento_id:appointmentId,data_registro:new Date($('#recordDate').value).toISOString(),altura:Number(heightValue),peso:Number(weightValue),queixa:$('#recordComplaint').value.trim(),registro:$('#recordComplaint').value.trim(),updated_at:new Date().toISOString()};
+  const btn=$('#saveRecordButton');btn.disabled=true;
+  try{
+    let result=editingRecordId?await supabase.from('prontuarios').update(payload).eq('id',editingRecordId):await supabase.from('prontuarios').insert({...payload,created_by:currentUser.id});
+    if(result.error)throw result.error;
+    closeModal('#recordModal');await loadRecords();await loadAppointments();
+    if(selectedAppointmentForRecord) await openAppointment(selectedAppointmentForRecord);
+  }catch(e){showFormMessage('#recordFormMessage',e.message||'Não foi possível salvar.','error');}
+  finally{btn.disabled=false;}
+}
+async function deleteRecord(id) {
+  if(!confirm('Deseja realmente excluir este prontuário?'))return;
+  const {error}=await supabase.from('prontuarios').delete().eq('id',id);
+  if(error){$('#recordsMessage').textContent=error.message;return;}
+  await loadRecords();await loadAppointments();
+}
+
 $('#newPatientButton').addEventListener('click', openNewPatient);
+$('#newAppointmentButton').addEventListener('click',()=>openAppointment());
+$('#newRecordButton').addEventListener('click',()=>openRecord());
+$('#newAppointmentForPatient').addEventListener('click',()=>openAppointment(null,editingPatientId));
+$('#newRecordForAppointment').addEventListener('click',()=>openRecord(null,editingAppointmentId));
+$('#appointmentForm').addEventListener('submit',saveAppointment);
+$('#recordForm').addEventListener('submit',saveRecord);
+$('#appointmentSearch').addEventListener('input',loadAppointments);
+$('#recordSearch').addEventListener('input',loadRecords);
+$('#applyOverviewFilter').addEventListener('click', loadCustomOverview);
+$('#appointmentsRows').addEventListener('click',e=>{
+ const edit=e.target.closest('[data-edit-appointment]'),del=e.target.closest('[data-delete-appointment]');
+ if(edit)openAppointment(edit.dataset.editAppointment);if(del)deleteAppointment(del.dataset.deleteAppointment);
+});
+$('#recordsRows').addEventListener('click',e=>{
+ const edit=e.target.closest('[data-edit-record]'),del=e.target.closest('[data-delete-record]');
+ if(edit)openRecord(edit.dataset.editRecord);if(del)deleteRecord(del.dataset.deleteRecord);
+});
+$('#patientHistoryRows').addEventListener('click',e=>{const b=e.target.closest('[data-open-appointment]');if(b)openAppointment(b.dataset.openAppointment,editingPatientId);});
+$('#appointmentRecordsRows').addEventListener('click',e=>{const b=e.target.closest('[data-edit-record]');if(b)openRecord(b.dataset.editRecord,editingAppointmentId);});
 $('#patientForm').addEventListener('submit', savePatient);
 $('#patientCpf').addEventListener('input', event => { event.target.value = formatCpf(event.target.value); });
 $('#patientPhoto').addEventListener('change', event => {
@@ -339,11 +631,9 @@ $('#patientPhoto').addEventListener('change', event => {
   } catch (error) { selectedPatientPhoto = null; event.target.value=''; showPatientMessage(error.message,'error'); }
 });
 $('#patientSearch').addEventListener('input', () => {
-  clearTimeout(patientSearchTimer); patientPage = 0;
+  clearTimeout(patientSearchTimer);
   patientSearchTimer = setTimeout(loadPatients, 300);
 });
-$('#patientsPrev').addEventListener('click', () => { if (patientPage > 0) { patientPage--; loadPatients(); } });
-$('#patientsNext').addEventListener('click', () => { patientPage++; loadPatients(); });
 $('#patientsRows').addEventListener('click', event => {
   const edit = event.target.closest('[data-edit-patient]');
   const del = event.target.closest('[data-delete-patient]');
@@ -453,6 +743,7 @@ $('#accountForm').addEventListener('submit', async event => {
     if (error) throw error;
     currentProfile = data;
     $('#userName').textContent = fullName;
+    $('#welcomeUserName').textContent = fullName;
     await refreshAvatar();
     closeModal('#accountModal');
   } catch (error) {

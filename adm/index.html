@@ -26,7 +26,7 @@
       <p class="eyebrow">INSTITUTO VIDA E LUZ</p>
       <h1 id="loginTitle">Painel administrativo</h1>
       <p class="intro">Acesse sua conta para continuar.</p>
-      <form id="loginForm" novalidate>
+      <form id="loginForm" method="post" novalidate>
         <label for="email">E-mail</label>
         <input id="email" name="email" type="email" autocomplete="username" placeholder="seu@email.com" required>
         <label for="password">Senha</label>
@@ -110,38 +110,53 @@
         </div>
 
         <section id="overviewPage" class="page-section">
-          <div class="stats-grid">
-            <article class="stat-card">
-              <div class="stat-top"><span class="stat-icon">♙</span><span class="stat-label">CADASTROS</span></div>
-              <strong id="patientCount" class="stat-value">—</strong><span class="stat-foot">Pacientes
-                cadastrados</span>
-            </article>
-            <article class="stat-card">
-              <div class="stat-top"><span class="stat-icon">◷</span><span class="stat-label">AGENDADOS</span></div>
-              <strong id="scheduledCount" class="stat-value">—</strong><span class="stat-foot">Atendimentos
-                agendados</span>
-            </article>
-            <article class="stat-card">
-              <div class="stat-top"><span class="stat-icon">✓</span><span class="stat-label">REALIZADOS</span></div>
-              <strong id="completedCount" class="stat-value">—</strong><span class="stat-foot">Atendimentos
-                realizados</span>
-            </article>
-          </div>
           <article class="welcome-card">
             <div class="welcome-mark">✦</div>
             <div>
-              <h2>Bem-vindo ao painel</h2>
-              <p>O acesso administrativo está ativo. As áreas de pacientes, atendimentos, prontuários e auditoria serão
-                desenvolvidas nas próximas etapas.</p>
+              <h2>Bem-vindo ao painel, <span id="welcomeUserName">Administrador</span>.</h2>
+              <p>Instituto Espírita Vida e Luz</p>
             </div>
           </article>
+
+          <section class="overview-period" aria-labelledby="todayOverviewTitle">
+            <div class="overview-section-heading"><h2 id="todayOverviewTitle">Hoje</h2><span>Dados cadastrados no dia atual</span></div>
+            <div class="stats-grid">
+              <article class="stat-card"><div class="stat-top"><span class="stat-icon">♙</span><span class="stat-label">PACIENTES</span></div><strong id="todayPatients" class="stat-value">—</strong><span class="stat-foot">Novos cadastros</span></article>
+              <article class="stat-card"><div class="stat-top"><span class="stat-icon">◷</span><span class="stat-label">AGENDADOS</span></div><strong id="todayScheduled" class="stat-value">—</strong><span class="stat-foot">Atendimentos agendados</span></article>
+              <article class="stat-card"><div class="stat-top"><span class="stat-icon">✓</span><span class="stat-label">REALIZADOS</span></div><strong id="todayCompleted" class="stat-value">—</strong><span class="stat-foot">Atendimentos realizados</span></article>
+            </div>
+          </section>
+
+          <section class="overview-period" aria-labelledby="weekOverviewTitle">
+            <div class="overview-section-heading"><h2 id="weekOverviewTitle">Esta semana</h2><span>Desde segunda-feira</span></div>
+            <div class="stats-grid">
+              <article class="stat-card"><div class="stat-top"><span class="stat-icon">♙</span><span class="stat-label">PACIENTES</span></div><strong id="weekPatients" class="stat-value">—</strong><span class="stat-foot">Novos cadastros</span></article>
+              <article class="stat-card"><div class="stat-top"><span class="stat-icon">◷</span><span class="stat-label">AGENDADOS</span></div><strong id="weekScheduled" class="stat-value">—</strong><span class="stat-foot">Atendimentos agendados</span></article>
+              <article class="stat-card"><div class="stat-top"><span class="stat-icon">✓</span><span class="stat-label">REALIZADOS</span></div><strong id="weekCompleted" class="stat-value">—</strong><span class="stat-foot">Atendimentos realizados</span></article>
+            </div>
+          </section>
+
+          <section class="overview-period custom-period" aria-labelledby="customOverviewTitle">
+            <div class="overview-section-heading"><h2 id="customOverviewTitle">Consultar período</h2><span>Escolha a data inicial e final</span></div>
+            <div class="overview-filter">
+              <label>Data inicial<input id="overviewDateFrom" type="date"></label>
+              <label>Data final<input id="overviewDateTo" type="date"></label>
+              <button id="applyOverviewFilter" class="primary-button" type="button">Consultar</button>
+            </div>
+            <p id="customOverviewMessage" class="data-message" role="status" aria-live="polite"></p>
+            <div class="stats-grid">
+              <article class="stat-card"><div class="stat-top"><span class="stat-icon">♙</span><span class="stat-label">PACIENTES</span></div><strong id="customPatients" class="stat-value">—</strong><span class="stat-foot">Novos cadastros</span></article>
+              <article class="stat-card"><div class="stat-top"><span class="stat-icon">◷</span><span class="stat-label">AGENDADOS</span></div><strong id="customScheduled" class="stat-value">—</strong><span class="stat-foot">Atendimentos agendados</span></article>
+              <article class="stat-card"><div class="stat-top"><span class="stat-icon">✓</span><span class="stat-label">REALIZADOS</span></div><strong id="customCompleted" class="stat-value">—</strong><span class="stat-foot">Atendimentos realizados</span></article>
+            </div>
+          </section>
           <p id="dataMessage" class="data-message" role="status"></p>
         </section>
 
         <section id="patientsPage" class="page-section patients-page" hidden>
           <div class="patients-toolbar">
             <div class="search-box"><span>⌕</span><input id="patientSearch" type="search"
-                placeholder="Buscar por nome, CPF, telefone ou e-mail..." autocomplete="off"></div>
+                placeholder="Buscar por nome, CPF, telefone, e-mail ou data de nascimento..." autocomplete="off"></div>
             <button id="newPatientButton" class="primary-button new-patient-button" type="button">＋ Novo
               paciente</button>
           </div>
@@ -164,16 +179,20 @@
               </tbody>
             </table>
           </div>
-          <div class="pagination-row"><span id="patientsPageInfo">—</span>
-            <div><button id="patientsPrev" class="secondary-button" type="button">Anterior</button><button
-                id="patientsNext" class="secondary-button" type="button">Próxima</button></div>
-          </div>
+        </section>
+        <section id="appointmentsPage" class="page-section patients-page" hidden>
+          <div class="patients-toolbar"><div class="search-box"><span>⌕</span><input id="appointmentSearch" type="search" placeholder="Buscar dados do paciente, tipo, status ou data de cadastro..." autocomplete="off"></div><button id="newAppointmentButton" class="primary-button new-patient-button" type="button">＋ Novo atendimento</button></div>
+          <p id="appointmentsMessage" class="data-message" role="status"></p>
+          <div class="patients-table-wrap"><table class="patients-table"><thead><tr><th>Paciente</th><th>Data e hora</th><th>Tipo</th><th>Status</th><th>Ações</th></tr></thead><tbody id="appointmentsRows"><tr><td colspan="5" class="table-empty">Carregando...</td></tr></tbody></table></div>
+        </section>
+        <section id="recordsPage" class="page-section patients-page" hidden>
+          <div class="patients-toolbar"><div class="search-box"><span>⌕</span><input id="recordSearch" type="search" placeholder="Buscar dados do paciente, queixa ou data de cadastro..." autocomplete="off"></div><button id="newRecordButton" class="primary-button new-patient-button" type="button">＋ Novo prontuário</button></div>
+          <p id="recordsMessage" class="data-message" role="status"></p>
+          <div class="patients-table-wrap"><table class="patients-table"><thead><tr><th>Paciente</th><th>Atendimento</th><th>Data e hora</th><th>Queixa</th><th>Ações</th></tr></thead><tbody id="recordsRows"><tr><td colspan="5" class="table-empty">Carregando...</td></tr></tbody></table></div>
         </section>
         <section id="placeholderPage" class="page-section placeholder-card" hidden>
-          <div class="placeholder-symbol" id="placeholderSymbol">♙</div>
-          <h2 id="placeholderTitle">Atendimentos</h2>
-          <p id="placeholderText">Esta área será implementada na próxima etapa.</p>
-          <span class="coming-soon">EM DESENVOLVIMENTO</span>
+          <div class="placeholder-symbol" id="placeholderSymbol">◷</div><h2 id="placeholderTitle">Auditoria</h2>
+          <p id="placeholderText">Registros de auditoria do sistema.</p>
         </section>
       </main>
       <footer class="app-footer">Instituto Vida e Luz <span>•</span> Painel administrativo</footer>
@@ -209,18 +228,49 @@
                 placeholder="(00) 00000-0000"></label>
             <label for="patientEmail" class="field-span-2">E-mail<input id="patientEmail" type="email"
                 maxlength="160"></label>
-            <label for="patientHeight">Altura (m)<input id="patientHeight" type="number" min="0" max="3" step="0.01"
-                placeholder="1,70"></label>
-            <label for="patientWeight">Peso (kg)<input id="patientWeight" type="number" min="0" max="500" step="0.1"
-                placeholder="70,0"></label>
             <label for="patientNotes" class="field-span-2">Observações<textarea id="patientNotes" rows="3"
                 maxlength="3000"></textarea></label>
+            <label for="patientAnamnesis" class="field-span-2">Anamnese geral<textarea id="patientAnamnesis" rows="4"
+                maxlength="10000" placeholder="Informações gerais e histórico do paciente"></textarea></label>
+          </div>
+          <div id="patientHistory" class="patient-history" hidden>
+            <div class="history-heading"><h3>Histórico de atendimentos</h3><button id="newAppointmentForPatient" class="secondary-button" type="button">＋ Novo atendimento</button></div>
+            <div id="patientHistoryRows" class="history-list"></div>
           </div>
           <p id="patientFormMessage" class="form-message" role="status" aria-live="polite"></p>
           <div class="modal-actions"><button class="secondary-button" data-close-modal="patientModal"
               type="button">Cancelar</button><button id="savePatientButton" class="primary-button" type="submit">Salvar
               paciente</button></div>
         </form>
+      </section>
+    </div>
+
+    <div id="appointmentModal" class="modal-backdrop" hidden>
+      <section class="modal-card patient-modal" role="dialog" aria-modal="true" aria-labelledby="appointmentModalTitle">
+        <button class="modal-close" data-close-modal="appointmentModal" type="button" aria-label="Fechar">×</button>
+        <p class="eyebrow align-left">ATENDIMENTO</p><h2 id="appointmentModalTitle">Novo atendimento</h2>
+        <form id="appointmentForm"><div class="modal-form-grid">
+          <label class="field-span-2">Paciente<select id="appointmentPatient" required></select></label>
+          <label>Tipo<input id="appointmentType" maxlength="120" required placeholder="Ex.: Atendimento fraterno"></label>
+          <label>Status<select id="appointmentStatus"><option value="agendado">Agendado</option><option value="realizado">Realizado</option><option value="cancelado">Cancelado</option></select></label>
+          <label class="field-span-2">Data e hora do atendimento<input id="appointmentDate" type="datetime-local" required></label>
+          <label class="field-span-2">Observações<textarea id="appointmentNotes" rows="3" maxlength="5000"></textarea></label>
+        </div><div id="appointmentRecords" class="patient-history" hidden><div class="history-heading"><h3>Prontuários deste atendimento</h3><button id="newRecordForAppointment" class="secondary-button" type="button">＋ Novo prontuário</button></div><div id="appointmentRecordsRows" class="history-list"></div></div>
+        <p id="appointmentFormMessage" class="form-message" role="status"></p><div class="modal-actions"><button class="secondary-button" data-close-modal="appointmentModal" type="button">Cancelar</button><button id="saveAppointmentButton" class="primary-button" type="submit">Salvar atendimento</button></div></form>
+      </section>
+    </div>
+    <div id="recordModal" class="modal-backdrop" hidden>
+      <section class="modal-card patient-modal" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
+        <button class="modal-close" data-close-modal="recordModal" type="button" aria-label="Fechar">×</button>
+        <p class="eyebrow align-left">PRONTUÁRIO</p><h2 id="recordModalTitle">Novo prontuário</h2>
+        <form id="recordForm"><div class="modal-form-grid">
+          <label class="field-span-2">Atendimento<select id="recordAppointment" required></select></label>
+          <label>Data e hora do atendimento<input id="recordDate" type="datetime-local" required></label>
+          <label>Idade calculada<input id="recordAge" type="text" readonly placeholder="Calculada pelo nascimento"></label>
+          <label>Altura (m)<input id="recordHeight" type="number" min="0.01" max="3" step="0.01" placeholder="1,70" required></label>
+          <label>Peso (kg)<input id="recordWeight" type="number" min="0.1" max="500" step="0.1" placeholder="70,0" required></label>
+          <label class="field-span-2">Queixa<textarea id="recordComplaint" rows="5" maxlength="10000" required></textarea></label>
+        </div><p id="recordFormMessage" class="form-message" role="status"></p><div class="modal-actions"><button class="secondary-button" data-close-modal="recordModal" type="button">Cancelar</button><button id="saveRecordButton" class="primary-button" type="submit">Salvar prontuário</button></div></form>
       </section>
     </div>
 
