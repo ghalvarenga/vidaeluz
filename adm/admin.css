@@ -1290,3 +1290,61 @@ input::placeholder {
         gap: 4px;
     }
 }
+
+/* Política de senha: validação visual em tempo real */
+.developer-credit {
+    margin: 8px 0 0;
+    color: #91a0b5;
+    font-size: 9px;
+    text-align: center
+}
+
+.app-footer small {
+    color: var(--beige);
+    font-size: 9px
+}
+
+.password-requirements {
+    padding: 12px 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #ffffff05
+}
+
+.password-requirements ul {
+    display: grid;
+    gap: 6px;
+    margin: 9px 0;
+    padding: 0;
+    list-style: none
+}
+
+.password-requirements li,
+.password-match {
+    margin: 0;
+    color: #aab6c8;
+    font-size: 11px;
+    line-height: 1.5
+}
+
+.password-requirements li .rule-status {
+    display: inline-block;
+    width: 17px;
+    color: #aab6c8;
+    font-weight: 700
+}
+
+.password-requirements li.valid,
+.password-requirements li.valid .rule-status,
+.password-match.valid {
+    color: #7ed6a2
+}
+
+#savePasswordButton:disabled {
+    opacity: .48;
+    cursor: not-allowed
+}
+
+.password-required .modal-card {
+    border-color: #d9a94a88
+}

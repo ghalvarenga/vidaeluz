@@ -12,6 +12,7 @@ let currentProfile = null;
 let currentUser = null;
 let selectedPhoto = null;
 let currentPhotoUrl = null;
+let passwordChangeRequired = false;
 let editingPatientId = null;
 let selectedPatientPhoto = null;
 let patientSearchTimer = null;
@@ -37,7 +38,7 @@ function showFormMessage(selector, text, type = '') {
 }
 async function validateAdministrator(user) {
   const { data: profile, error } = await supabase
-    .from('profiles').select('user_id, nome, telefone, foto_path, role, ativo')
+    .from('profiles').select('user_id, nome, telefone, foto_path, role, ativo, must_change_password')
     .eq('user_id', user.id).maybeSingle();
   if (error) {
     console.error('Erro ao consultar perfil:', error);
@@ -82,6 +83,7 @@ async function refreshAvatar() {
 function openDashboard(profile, user) {
   currentProfile = profile;
   currentUser = user;
+  passwordChangeRequired = profile.must_change_password !== false;
   loginView.hidden = true;
   appView.hidden = false;
   $('#userName').textContent = profile.nome || 'Administrador';
@@ -89,6 +91,10 @@ function openDashboard(profile, user) {
   $('#todayLabel').textContent = new Intl.DateTimeFormat('pt-BR', {
     weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
   }).format(new Date());
+  if (passwordChangeRequired) {
+    openPasswordModal(true);
+    return;
+  }
   refreshAvatar();
   loadOverview();
 }
@@ -204,7 +210,50 @@ function openModal(id) {
   $('#userMenuButton').setAttribute('aria-expanded', 'false');
 }
 function closeModal(id) {
+  if (id === '#passwordModal' && passwordChangeRequired) return;
   $(id).hidden = true;
+}
+function passwordRules(value) {
+  return {
+    length: value.length >= 8,
+    upper: /[A-Z]/.test(value),
+    lower: /[a-z]/.test(value),
+    number: /[0-9]/.test(value),
+    special: /[\p{P}\p{S}]/u.test(value)
+  };
+}
+function updatePasswordValidation() {
+  const password = $('#newPassword').value;
+  const confirmation = $('#confirmPassword').value;
+  const rules = passwordRules(password);
+  Object.entries(rules).forEach(([key, valid]) => {
+    const item = $(`[data-password-rule="${key}"]`);
+    if (item) {
+      item.classList.toggle('valid', valid);
+      item.querySelector('.rule-status').textContent = valid ? '✓' : '○';
+    }
+  });
+  const matches = password.length > 0 && password === confirmation;
+  $('#passwordMatch').textContent = confirmation.length === 0 ? 'Confirme a nova senha.' :
+    (matches ? '✓ As senhas coincidem.' : '○ As senhas ainda não coincidem.');
+  $('#passwordMatch').classList.toggle('valid', matches);
+  const allValid = Object.values(rules).every(Boolean) && matches;
+  $('#savePasswordButton').disabled = !allValid;
+  return allValid;
+}
+function openPasswordModal(required = false) {
+  passwordChangeRequired = required;
+  $('#passwordForm').reset();
+  showFormMessage('#passwordMessage', '');
+  $('#passwordTitle').textContent = required ? 'Defina sua nova senha' : 'Alterar senha';
+  $('#passwordModalIntro').textContent = required
+    ? 'Por segurança, você precisa cadastrar uma nova senha antes de acessar o painel.'
+    : 'Escolha uma nova senha para sua conta.';
+  $('#passwordModalClose').hidden = required;
+  $('#passwordCancelButton').hidden = required;
+  $('#passwordModal').classList.toggle('password-required', required);
+  updatePasswordValidation();
+  openModal('#passwordModal');
 }
 function openAccountModal() {
   const parts = (currentProfile?.nome || '').trim().split(/\s+/).filter(Boolean);
@@ -687,11 +736,7 @@ document.addEventListener('click', event => {
   }
 });
 $('#myAccountButton').addEventListener('click', openAccountModal);
-$('#changePasswordButton').addEventListener('click', () => {
-  $('#passwordForm').reset();
-  showFormMessage('#passwordMessage', '');
-  openModal('#passwordModal');
-});
+$('#changePasswordButton').addEventListener('click', () => openPasswordModal(false));
 document.querySelectorAll('[data-close-modal]').forEach(button => {
   button.addEventListener('click', () => closeModal(`#${button.dataset.closeModal}`));
 });
@@ -754,31 +799,60 @@ $('#accountForm').addEventListener('submit', async event => {
     saveButton.textContent = 'Salvar alterações';
   }
 });
+$('#newPassword').addEventListener('input', updatePasswordValidation);
+$('#confirmPassword').addEventListener('input', updatePasswordValidation);
 $('#passwordForm').addEventListener('submit', async event => {
   event.preventDefault();
+  if (!updatePasswordValidation()) {
+    return showFormMessage('#passwordMessage', 'Atenda a todos os requisitos e confirme a senha.', 'error');
+  }
   const password = $('#newPassword').value;
-  const confirmation = $('#confirmPassword').value;
-  if (password.length < 8) return showFormMessage('#passwordMessage', 'A senha deve ter pelo menos 8 caracteres.', 'error');
-  if (password !== confirmation) return showFormMessage('#passwordMessage', 'As senhas informadas não são iguais.', 'error');
   const button = $('#savePasswordButton');
   button.disabled = true;
   button.textContent = 'Atualizando...';
   try {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
-    $('#passwordForm').reset();
-    showFormMessage('#passwordMessage', 'Senha alterada com sucesso.');
+    if (passwordChangeRequired) {
+      const { data, error: profileError } = await supabase.from('profiles')
+        .select('user_id, nome, telefone, foto_path, role, ativo, must_change_password')
+        .eq('user_id', currentUser.id)
+        .single();
+      if (profileError || data?.must_change_password !== false) {
+        console.error('Senha atualizada, mas o banco ainda não confirmou a conclusão da troca:', profileError);
+        throw new Error('A senha foi atualizada, mas o sistema ainda não confirmou a conclusão da troca. Verifique se a migração de segurança foi executada e tente novamente.');
+      }
+      currentProfile = data;
+      passwordChangeRequired = false;
+      $('#passwordForm').reset();
+      updatePasswordValidation();
+      $('#passwordModal').hidden = true;
+      refreshAvatar();
+      loadOverview();
+      showLoginMessage('');
+    } else {
+      showFormMessage('#passwordMessage', 'Senha alterada com sucesso.');
+      $('#passwordForm').reset();
+      updatePasswordValidation();
+    }
   } catch (error) {
     showFormMessage('#passwordMessage', error.message || 'Não foi possível alterar a senha.', 'error');
   } finally {
-    button.disabled = false;
     button.textContent = 'Atualizar senha';
+    updatePasswordValidation();
   }
 });
+document.addEventListener('keydown', event => {
+  if (passwordChangeRequired && !$('#passwordModal').hidden && event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
 async function logout() {
   await supabase.auth.signOut();
   currentProfile = null;
   currentUser = null;
+  passwordChangeRequired = false;
   openLogin('Você saiu do painel.');
 }
 $('#logoutButton').addEventListener('click', logout);
@@ -787,6 +861,7 @@ supabase.auth.onAuthStateChange(async (event) => {
   if (event === 'SIGNED_OUT') {
     currentProfile = null;
     currentUser = null;
+    passwordChangeRequired = false;
     openLogin();
   }
 });

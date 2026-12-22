@@ -39,6 +39,7 @@
         <button id="submitButton" class="primary-button" type="submit"><span class="button-label">Entrar</span></button>
       </form>
       <p class="footer-note">Acesso restrito a usuários autorizados.</p>
+      <p class="developer-credit">Desenvolvido por Gustavo Alvarenga</p>
     </section>
   </main>
 
@@ -195,7 +196,7 @@
           <p id="placeholderText">Registros de auditoria do sistema.</p>
         </section>
       </main>
-      <footer class="app-footer">Instituto Vida e Luz <span>•</span> Painel administrativo</footer>
+      <footer class="app-footer">Instituto Vida e Luz <span>•</span> Painel administrativo <span>•</span> <small>Desenvolvido por Gustavo Alvarenga</small></footer>
     </section>
 
     <div id="patientModal" class="modal-backdrop" hidden>
@@ -310,20 +311,30 @@
 
     <div id="passwordModal" class="modal-backdrop" hidden>
       <section class="modal-card password-modal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
-        <button class="modal-close" data-close-modal="passwordModal" type="button" aria-label="Fechar">×</button>
+        <button id="passwordModalClose" class="modal-close" data-close-modal="passwordModal" type="button" aria-label="Fechar">×</button>
         <p class="eyebrow align-left">SEGURANÇA</p>
         <h2 id="passwordTitle">Alterar senha</h2>
-        <p class="modal-intro">Escolha uma nova senha para sua conta.</p>
+        <p id="passwordModalIntro" class="modal-intro">Escolha uma nova senha para sua conta.</p>
         <form id="passwordForm">
           <label for="newPassword">Nova senha<input id="newPassword" type="password" minlength="8"
               autocomplete="new-password" required></label>
           <label for="confirmPassword">Confirme a nova senha<input id="confirmPassword" type="password" minlength="8"
               autocomplete="new-password" required></label>
-          <p class="password-hint">A senha deve ter pelo menos 8 caracteres.</p>
+          <div class="password-requirements" aria-live="polite">
+            <p class="password-hint">A senha deve atender a todos os requisitos:</p>
+            <ul>
+              <li data-password-rule="length"><span class="rule-status">○</span> Mínimo de 8 caracteres</li>
+              <li data-password-rule="upper"><span class="rule-status">○</span> Pelo menos uma letra maiúscula</li>
+              <li data-password-rule="lower"><span class="rule-status">○</span> Pelo menos uma letra minúscula</li>
+              <li data-password-rule="number"><span class="rule-status">○</span> Pelo menos um número</li>
+              <li data-password-rule="special"><span class="rule-status">○</span> Pelo menos um caractere especial</li>
+            </ul>
+            <p id="passwordMatch" class="password-match">Confirme a nova senha.</p>
+          </div>
           <p id="passwordMessage" class="form-message" role="status" aria-live="polite"></p>
           <div class="modal-actions">
-            <button class="secondary-button" data-close-modal="passwordModal" type="button">Cancelar</button>
-            <button id="savePasswordButton" class="primary-button" type="submit">Atualizar senha</button>
+            <button id="passwordCancelButton" class="secondary-button" data-close-modal="passwordModal" type="button">Cancelar</button>
+            <button id="savePasswordButton" class="primary-button" type="submit" disabled>Atualizar senha</button>
           </div>
         </form>
       </section>
