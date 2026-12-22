@@ -647,23 +647,27 @@ blockquote cite {
     order: 3
   }
 
-  .contato-grid>div {
-    min-width: 0;
+  .contato{
+    grid-template-columns: 1fr
   }
+}
+/* Mapa da seção de contato: regra base, vale para desktop e celular */
+.contato-grid > div {
+  min-width: 0;
+}
 
-  .mapa {
-    width: 100%;
-  }
+.mapa {
+  width: 100%;
+}
 
-  .mapa iframe {
-    width: 100% !important;
-    height: 350px;
-    display: block;
-    border: 0;
-  }
+.mapa iframe {
+  width: 100% !important;
+  height: 350px;
+  display: block;
+  border: 0;
+}
 
-  html,
-  body {
-    overflow-x: hidden;
-  }
+html,
+body {
+  overflow-x: hidden;
 }
