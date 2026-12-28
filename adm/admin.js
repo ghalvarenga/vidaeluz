@@ -21,7 +21,59 @@ let editingRecordId = null;
 let selectedPatientForAppointment = null;
 let selectedAppointmentForRecord = null;
 let appointmentCache = [];
+
 let patientCache = [];
+
+function hasSocialIdentity(user) {
+  const providers = user?.app_metadata?.providers || [];
+  const identities = user?.identities?.map(identity => identity.provider) || [];
+  return [...providers, ...identities].some(provider => ['google', 'facebook'].includes(provider));
+}
+function authErrorMessage(error, fallback = 'Não foi possível concluir a operação. Tente novamente.') {
+  const code = error?.code || error?.name || '';
+  const messages = {
+    invalid_credentials: 'E-mail ou senha inválidos.',
+    email_not_confirmed: 'Confirme seu e-mail antes de entrar.',
+    user_banned: 'Esta conta está temporariamente bloqueada. Entre em contato com o administrador.',
+    provider_disabled: 'Este método de acesso ainda não está habilitado. Entre em contato com o administrador.',
+    oauth_provider_not_supported: 'Este método de acesso não está disponível.',
+    same_password: 'A senha informada já é a senha atual. O Supabase não permite atualizar para a mesma senha.',
+    weak_password: 'A senha não atende aos requisitos mínimos de segurança.',
+    over_request_rate_limit: 'Muitas tentativas foram realizadas. Aguarde alguns minutos e tente novamente.',
+    over_email_send_rate_limit: 'Muitas solicitações foram realizadas. Aguarde antes de tentar novamente.',
+    identity_already_exists: 'Esta conta social já está vinculada a outro usuário.',
+    '23503': 'Não é possível excluir este registro porque existem informações vinculadas a ele.',
+    '23505': 'Já existe um cadastro com essas informações.',
+    '42501': 'Seu perfil não possui permissão para realizar esta operação.',
+    PGRST116: 'O registro solicitado não foi encontrado.',
+    manual_linking_disabled: 'O vínculo manual de contas não está habilitado.'
+  };
+  if (code && messages[code]) return messages[code];
+  if (error?.status === 429) return 'Muitas tentativas foram realizadas. Aguarde alguns minutos e tente novamente.';
+  return fallback;
+}
+async function startSocialLogin(provider, button) {
+  const googleButton = $('#googleLoginButton');
+  const facebookButton = $('#facebookLoginButton');
+  googleButton.disabled = true;
+  facebookButton.disabled = true;
+  const original = button.innerHTML;
+  button.textContent = 'Redirecionando...';
+  try {
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined }
+    });
+    if (error) throw error;
+  } catch (error) {
+    console.error(`Falha no acesso ${provider}:`, error);
+    showLoginMessage(authErrorMessage(error, 'Não foi possível iniciar o acesso social. Verifique a configuração do provedor.'), 'error');
+    googleButton.disabled = false;
+    facebookButton.disabled = false;
+    button.innerHTML = original;
+  }
+}
 
 function showLoginMessage(text, type = '') {
   loginMessage.textContent = text;
@@ -38,15 +90,33 @@ function showFormMessage(selector, text, type = '') {
 }
 async function validateAdministrator(user) {
   const { data: profile, error } = await supabase
-    .from('profiles').select('user_id, nome, telefone, foto_path, role, ativo, must_change_password')
+    .from('profiles').select('user_id, nome, telefone, foto_path, role, ativo, must_change_password, social_profile_synced_at')
     .eq('user_id', user.id).maybeSingle();
   if (error) {
     console.error('Erro ao consultar perfil:', error);
-    throw new Error(`Erro ao consultar perfil: ${error.message}`);
+    throw new Error('Não foi possível validar as permissões da conta. Verifique a conexão e tente novamente.');
   }
   if (!profile || profile.role !== 'administrador' || profile.ativo !== true) {
     await supabase.auth.signOut();
     throw new Error('Esta conta não possui autorização para acessar o painel.');
+  }
+  if (hasSocialIdentity(user) && !profile.social_profile_synced_at) {
+    const metadata = user.user_metadata || {};
+    const providerName = metadata.full_name || metadata.name ||
+      [metadata.given_name, metadata.family_name].filter(Boolean).join(' ') || '';
+    const { data: syncedProfile, error: syncError } = await supabase.from('profiles')
+      .update({
+        nome: providerName.trim() || profile.nome,
+        social_profile_synced_at: new Date().toISOString()
+      })
+      .eq('user_id', user.id)
+      .select('user_id, nome, telefone, foto_path, role, ativo, must_change_password, social_profile_synced_at')
+      .single();
+    if (syncError) {
+      console.warn('Não foi possível sincronizar os dados sociais do perfil:', syncError);
+    } else {
+      Object.assign(profile, syncedProfile);
+    }
   }
   return profile;
 }
@@ -83,7 +153,7 @@ async function refreshAvatar() {
 function openDashboard(profile, user) {
   currentProfile = profile;
   currentUser = user;
-  passwordChangeRequired = profile.must_change_password !== false;
+  passwordChangeRequired = profile.must_change_password !== false && !hasSocialIdentity(user);
   loginView.hidden = true;
   appView.hidden = false;
   $('#userName').textContent = profile.nome || 'Administrador';
@@ -147,7 +217,7 @@ async function loadOverview() {
     $('#dataMessage').textContent = 'Indicadores calculados pela data de cadastro dos registros.';
   } catch (error) {
     console.error('Erro ao carregar indicadores:', error);
-    $('#dataMessage').textContent = `Não foi possível carregar os indicadores: ${error.message || 'verifique as permissões das tabelas.'}`;
+    $('#dataMessage').textContent = `Não foi possível carregar os indicadores. Verifique as permissões das tabelas.`;
   }
 }
 async function loadCustomOverview() {
@@ -170,7 +240,7 @@ async function loadCustomOverview() {
     $('#customOverviewMessage').textContent = `Resultados de ${new Intl.DateTimeFormat('pt-BR').format(start)} até ${new Intl.DateTimeFormat('pt-BR').format(new Date(`${to}T00:00:00`))}.`;
   } catch (error) {
     console.error('Erro ao consultar período:', error);
-    $('#customOverviewMessage').textContent = `Não foi possível consultar o período: ${error.message || ''}`;
+    $('#customOverviewMessage').textContent = `Não foi possível consultar o período. Verifique as permissões e tente novamente.`;
   }
 }
 
@@ -251,6 +321,7 @@ function openPasswordModal(required = false) {
     : 'Escolha uma nova senha para sua conta.';
   $('#passwordModalClose').hidden = required;
   $('#passwordCancelButton').hidden = required;
+  $('#keepCurrentPasswordButton').hidden = !required || hasSocialIdentity(currentUser);
   $('#passwordModal').classList.toggle('password-required', required);
   updatePasswordValidation();
   openModal('#passwordModal');
@@ -374,7 +445,7 @@ async function loadPatients() {
   if (error) {
     console.error('Erro ao consultar pacientes:', error);
     rows.innerHTML = '<tr><td colspan="5" class="table-empty">Não foi possível carregar os pacientes. Verifique as permissões do Supabase.</td></tr>';
-    $('#patientsMessage').textContent = error.message;
+    $('#patientsMessage').textContent = authErrorMessage(error, 'Não foi possível carregar os pacientes.');
     return;
   }
   const filtered = (data || []).filter(patient => patientMatchesSearch(patient, search));
@@ -394,7 +465,7 @@ async function loadPatients() {
 async function editPatient(id) {
   patientFormReset();
   const { data, error } = await supabase.from('pacientes').select('*').eq('id', id).single();
-  if (error) return showPatientMessage(`Não foi possível abrir o cadastro: ${error.message}`, 'error');
+  if (error) return showPatientMessage(`Não foi possível abrir o cadastro. Tente novamente.`, 'error');
   editingPatientId = id;
   $('#patientModalTitle').textContent = 'Editar paciente';
   $('#savePatientButton').textContent = 'Salvar alterações';
@@ -464,7 +535,7 @@ async function savePatient(event) {
     $('#patientsMessage').textContent = wasEditing ? 'Paciente atualizado.' : 'Paciente cadastrado.';
   } catch (error) {
     console.error('Erro ao salvar paciente:', error);
-    const message = error.code === '23505' ? 'Já existe um paciente cadastrado com esse CPF.' : (error.message || 'Não foi possível salvar o paciente.');
+    const message = error.code === '23505' ? 'Já existe um paciente cadastrado com esse CPF.' : authErrorMessage(error, 'Não foi possível salvar o paciente.');
     showPatientMessage(message, 'error');
   } finally {
     button.disabled = false; button.textContent = editingPatientId ? 'Salvar alterações' : 'Salvar paciente';
@@ -477,7 +548,7 @@ async function deletePatient(id, name) {
     const linked = error.code === '23503' || /foreign key|violates/i.test(error.message || '');
     $('#patientsMessage').textContent = linked
       ? 'Não é possível excluir este paciente, pois existem atendimentos vinculados. Exclua primeiro todos os atendimentos relacionados.'
-      : `Não foi possível excluir: ${error.message}`;
+      : authErrorMessage(error, 'Não foi possível excluir o paciente.');
     return;
   }
   $('#patientsMessage').textContent = 'Paciente excluído.';
@@ -511,7 +582,7 @@ async function loadPatientHistory(patientId) {
   const host=$('#patientHistoryRows');
   host.innerHTML='<p class="table-empty">Carregando histórico...</p>';
   const {data,error}=await supabase.from('atendimentos').select('id,tipo,status,data_hora').eq('paciente_id',patientId).order('data_hora',{ascending:false});
-  if(error){host.textContent=`Não foi possível carregar o histórico: ${error.message}`;return;}
+  if(error){host.textContent=`Não foi possível carregar o histórico do paciente.`;return;}
   if(!data?.length){host.innerHTML='<p class="table-empty">Nenhum atendimento cadastrado.</p>';return;}
   host.innerHTML=data.map(a=>`<button type="button" class="history-item" data-open-appointment="${a.id}"><strong>${escapeHtml(a.tipo)}</strong><span>${displayDate(a.data_hora)} · ${escapeHtml(a.status)}</span></button>`).join('');
 }
@@ -526,7 +597,7 @@ async function loadAppointments() {
     .order('created_at', { ascending: false });
   const result = term ? await fetchAllRows(query) : await query.limit(10);
   const { data, error } = result;
-  if (error) { rows.innerHTML = `<tr><td colspan="5" class="table-empty">Erro: ${escapeHtml(error.message)}</td></tr>`; return; }
+  if (error) { rows.innerHTML = '<tr><td colspan="5" class="table-empty">Não foi possível carregar os atendimentos. Verifique as permissões.</td></tr>'; return; }
   appointmentCache = data || [];
   const filtered = appointmentCache.filter(a => {
     const patient = a.pacientes || {};
@@ -547,7 +618,7 @@ async function loadRecords() {
     .order('created_at', { ascending: false });
   const result = term ? await fetchAllRows(query) : await query.limit(10);
   const { data, error } = result;
-  if (error) { rows.innerHTML = `<tr><td colspan="5" class="table-empty">Erro: ${escapeHtml(error.message)}. Verifique a migração SQL.</td></tr>`; return; }
+  if (error) { rows.innerHTML = '<tr><td colspan="5" class="table-empty">Não foi possível carregar os prontuários. Verifique a migração SQL.</td></tr>'; return; }
   const filtered = (data || []).filter(record => {
     const patient = record.pacientes || {};
     return !term || patientMatchesSearch(patient, term) ||
@@ -571,7 +642,7 @@ async function openAppointment(id=null, patientId=null) {
   $('#saveAppointmentButton').textContent=id?'Salvar alterações':'Salvar atendimento';
   if(id){
     const {data,error}=await supabase.from('atendimentos').select('*').eq('id',id).single();
-    if(error) return showFormMessage('#appointmentFormMessage',error.message,'error');
+    if(error) return showFormMessage('#appointmentFormMessage',authErrorMessage(error, 'Não foi possível abrir o atendimento.'),'error');
     $('#appointmentPatient').value=data.paciente_id; $('#appointmentType').value=data.tipo;
     $('#appointmentStatus').value=data.status; $('#appointmentDate').value=localDateTime(data.data_hora);
     $('#appointmentNotes').value=data.observacoes||'';
@@ -600,14 +671,14 @@ async function deleteAppointment(id) {
   if(count>0){$('#appointmentsMessage').textContent='Este atendimento possui prontuário(s) vinculado(s). Para excluí-lo, primeiro exclua o(s) prontuário(s) relacionado(s).';$('#appointmentsMessage').classList.add('error');return;}
   if(!confirm('Deseja realmente excluir este atendimento?'))return;
   const {error}=await supabase.from('atendimentos').delete().eq('id',id);
-  if(error){$('#appointmentsMessage').textContent=error.message;return;}
+  if(error){$('#appointmentsMessage').textContent=authErrorMessage(error, 'Não foi possível carregar os atendimentos.');return;}
   await loadAppointments();await loadOverview();
 }
 async function openRecord(id=null, appointmentId=null) {
   editingRecordId=id; selectedAppointmentForRecord=appointmentId;
   $('#recordForm').reset();showFormMessage('#recordFormMessage','');
   const {data:appointments,error}=await supabase.from('atendimentos').select('id,paciente_id,tipo,data_hora,pacientes(nome,data_nascimento)').order('data_hora',{ascending:false});
-  if(error) return showFormMessage('#recordFormMessage',error.message,'error');
+  if(error) return showFormMessage('#recordFormMessage',authErrorMessage(error, 'Não foi possível abrir o prontuário.'),'error');
   $('#recordAppointment').innerHTML=(appointments||[]).map(a=>`<option value="${a.id}">${escapeHtml(a.pacientes?.nome||'Paciente')} — ${escapeHtml(a.tipo)} (${displayDate(a.data_hora)})</option>`).join('');
   if(appointmentId) $('#recordAppointment').value=appointmentId;
   $('#recordDate').value=localDateTime();
@@ -645,7 +716,7 @@ async function saveRecord(event) {
 async function deleteRecord(id) {
   if(!confirm('Deseja realmente excluir este prontuário?'))return;
   const {error}=await supabase.from('prontuarios').delete().eq('id',id);
-  if(error){$('#recordsMessage').textContent=error.message;return;}
+  if(error){$('#recordsMessage').textContent=authErrorMessage(error, 'Não foi possível carregar os prontuários.');return;}
   await loadRecords();await loadAppointments();
 }
 
@@ -677,7 +748,7 @@ $('#patientPhoto').addEventListener('change', event => {
     validateImage(file); selectedPatientPhoto = file;
     $('#patientPhotoPreview').src = URL.createObjectURL(file);
     $('#patientPhotoPreview').hidden = false; $('#patientPhotoFallback').hidden = true;
-  } catch (error) { selectedPatientPhoto = null; event.target.value=''; showPatientMessage(error.message,'error'); }
+  } catch (error) { selectedPatientPhoto = null; event.target.value=''; showPatientMessage(authErrorMessage(error, 'Não foi possível processar a imagem.'),'error'); }
 });
 $('#patientSearch').addEventListener('input', () => {
   clearTimeout(patientSearchTimer);
@@ -689,6 +760,9 @@ $('#patientsRows').addEventListener('click', event => {
   if (edit) editPatient(edit.dataset.editPatient);
   if (del) deletePatient(del.dataset.deletePatient, del.dataset.patientName || 'este paciente');
 });
+
+$('#googleLoginButton').addEventListener('click', event => startSocialLogin('google', event.currentTarget));
+$('#facebookLoginButton').addEventListener('click', event => startSocialLogin('facebook', event.currentTarget));
 
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
@@ -703,7 +777,7 @@ loginForm.addEventListener('submit', async event => {
     const profile = await validateAdministrator(data.user);
     openDashboard(profile, data.user);
   } catch (error) {
-    showLoginMessage(error.message || 'Não foi possível entrar. Tente novamente.', 'error');
+    showLoginMessage(authErrorMessage(error, 'Não foi possível entrar. Verifique seus dados e tente novamente.'), 'error');
   } finally {
     setLoading(false);
   }
@@ -758,7 +832,7 @@ $('#profilePhoto').addEventListener('change', event => {
   } catch (error) {
     selectedPhoto = null;
     event.target.value = '';
-    showFormMessage('#accountMessage', error.message, 'error');
+    showFormMessage('#accountMessage', authErrorMessage(error, 'Não foi possível processar a foto do perfil.'), 'error');
   }
 });
 $('#accountForm').addEventListener('submit', async event => {
@@ -793,12 +867,41 @@ $('#accountForm').addEventListener('submit', async event => {
     closeModal('#accountModal');
   } catch (error) {
     console.error('Erro ao salvar conta:', error);
-    showFormMessage('#accountMessage', error.message || 'Não foi possível salvar suas informações.', 'error');
+    showFormMessage('#accountMessage', authErrorMessage(error, 'Não foi possível salvar suas informações.'), 'error');
   } finally {
     saveButton.disabled = false;
     saveButton.textContent = 'Salvar alterações';
   }
 });
+$('#keepCurrentPasswordButton').addEventListener('click', async () => {
+  const button = $('#keepCurrentPasswordButton');
+  button.disabled = true;
+  button.textContent = 'Validando acesso...';
+  try {
+    const { error } = await supabase.rpc('complete_password_setup_with_current');
+    if (error) throw error;
+    const { data, error: profileError } = await supabase.from('profiles')
+      .select('user_id, nome, telefone, foto_path, role, ativo, must_change_password')
+      .eq('user_id', currentUser.id).single();
+    if (profileError || data?.must_change_password !== false) {
+      throw new Error('Não foi possível confirmar a conclusão da configuração de senha.');
+    }
+    currentProfile = data;
+    passwordChangeRequired = false;
+    $('#passwordModal').hidden = true;
+    $('#passwordForm').reset();
+    updatePasswordValidation();
+    await refreshAvatar();
+    loadOverview();
+  } catch (error) {
+    console.error('Falha ao manter a senha atual:', error);
+    showFormMessage('#passwordMessage', authErrorMessage(error, 'Não foi possível manter a senha atual. Tente novamente.'), 'error');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Manter minha senha atual';
+  }
+});
+
 $('#newPassword').addEventListener('input', updatePasswordValidation);
 $('#confirmPassword').addEventListener('input', updatePasswordValidation);
 $('#passwordForm').addEventListener('submit', async event => {
@@ -836,7 +939,7 @@ $('#passwordForm').addEventListener('submit', async event => {
       updatePasswordValidation();
     }
   } catch (error) {
-    showFormMessage('#passwordMessage', error.message || 'Não foi possível alterar a senha.', 'error');
+    showFormMessage('#passwordMessage', authErrorMessage(error, 'Não foi possível alterar a senha.'), 'error');
   } finally {
     button.textContent = 'Atualizar senha';
     updatePasswordValidation();
@@ -872,6 +975,6 @@ if (sessionData.session?.user) {
     openDashboard(profile, sessionData.session.user);
   } catch (error) {
     console.error('Falha ao restaurar sessão:', error);
-    openLogin(error.message || 'Sua sessão não possui autorização administrativa.');
+    openLogin(authErrorMessage(error, 'Sua sessão não possui autorização administrativa.'));
   }
 }
