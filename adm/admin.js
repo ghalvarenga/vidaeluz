@@ -27,7 +27,7 @@ let patientCache = [];
 function hasSocialIdentity(user) {
   const providers = user?.app_metadata?.providers || [];
   const identities = user?.identities?.map(identity => identity.provider) || [];
-  return [...providers, ...identities].some(provider => ['google', 'facebook'].includes(provider));
+  return [...providers, ...identities].some(provider => ['google'].includes(provider));
 }
 function authErrorMessage(error, fallback = 'Não foi possível concluir a operação. Tente novamente.') {
   const code = error?.code || error?.name || '';
@@ -54,9 +54,7 @@ function authErrorMessage(error, fallback = 'Não foi possível concluir a opera
 }
 async function startSocialLogin(provider, button) {
   const googleButton = $('#googleLoginButton');
-  const facebookButton = $('#facebookLoginButton');
   googleButton.disabled = true;
-  facebookButton.disabled = true;
   const original = button.innerHTML;
   button.textContent = 'Redirecionando...';
   try {
@@ -70,7 +68,6 @@ async function startSocialLogin(provider, button) {
     console.error(`Falha no acesso ${provider}:`, error);
     showLoginMessage(authErrorMessage(error, 'Não foi possível iniciar o acesso social. Verifique a configuração do provedor.'), 'error');
     googleButton.disabled = false;
-    facebookButton.disabled = false;
     button.innerHTML = original;
   }
 }
@@ -153,7 +150,7 @@ async function refreshAvatar() {
 function openDashboard(profile, user) {
   currentProfile = profile;
   currentUser = user;
-  passwordChangeRequired = profile.must_change_password !== false && !hasSocialIdentity(user);
+  passwordChangeRequired = profile.must_change_password !== false;
   loginView.hidden = true;
   appView.hidden = false;
   $('#userName').textContent = profile.nome || 'Administrador';
@@ -762,7 +759,6 @@ $('#patientsRows').addEventListener('click', event => {
 });
 
 $('#googleLoginButton').addEventListener('click', event => startSocialLogin('google', event.currentTarget));
-$('#facebookLoginButton').addEventListener('click', event => startSocialLogin('facebook', event.currentTarget));
 
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
@@ -968,7 +964,10 @@ supabase.auth.onAuthStateChange(async (event) => {
     openLogin();
   }
 });
+const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1));
+const oauthError = params.get('error_description') || params.get('error');
 const { data: sessionData } = await supabase.auth.getSession();
+document.querySelector('#carregando')?.remove();
 if (sessionData.session?.user) {
   try {
     const profile = await validateAdministrator(sessionData.session.user);
@@ -977,4 +976,6 @@ if (sessionData.session?.user) {
     console.error('Falha ao restaurar sessão:', error);
     openLogin(authErrorMessage(error, 'Sua sessão não possui autorização administrativa.'));
   }
+} else {
+  openLogin(oauthError ? 'Não foi possível entrar com o Google. Tente novamente.' : '');
 }

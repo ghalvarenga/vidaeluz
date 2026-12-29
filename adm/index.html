@@ -16,11 +16,11 @@
     rel="stylesheet">
   <link rel="stylesheet" href="admin.css">
   <link rel="icon" type="image/png" href="./assets/favicon.png">
-  <script type="module" src="admin.js"></script>
+  <script type="module" src="admin.js?v=3"></script>
 </head>
 
 <body>
-  <main id="loginView" class="login-view">
+  <main id="loginView" class="login-view" hidden>
     <section class="login-card" aria-labelledby="loginTitle">
       <img class="brand-logo" src="./assets/icone-logotipo.png" alt="Instituto Vida e Luz">
       <p class="eyebrow">INSTITUTO VIDA E LUZ</p>
@@ -50,6 +50,7 @@
     </section>
   </main>
 
+  <div id="carregando" style="position:fixed;inset:0;display:grid;place-items:center;background:#0a1628;color:#d9a94a;font-family:Inter,Arial,sans-serif">Carregando...</div>
   <div id="appView" class="app-shell" hidden>
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-brand">
